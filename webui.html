@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>FTM-510D emulator</title><meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16181b;color:#d8dade;font:14px -apple-system,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{padding:16px;max-width:1120px;width:100%}
+.radio{display:grid;grid-template-columns:120px minmax(320px,1fr) 120px;gap:18px;background:#24272b;border:1px solid #3a3e44;border-radius:20px;padding:20px}
+canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:#000;border-radius:6px;touch-action:none;cursor:pointer;display:block}
+.side{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px}
+.knob{width:96px;text-align:center}
+.dial{width:78px;height:78px;margin:0 auto 4px;border-radius:50%;border:1px solid #555b63;background:#33373d;position:relative;cursor:grab;touch-action:none;padding:0}
+.dial i{position:absolute;left:50%;top:7px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#ff5a36;transform-origin:2px 32px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+footer button{padding:6px 12px}button{font:inherit;color:inherit;background:#33373d;border:1px solid #4a4f57;border-radius:7px;padding:9px 4px;cursor:pointer;touch-action:none}
+button.down,.dial.down{background:#ff5a36;color:#111}button:focus-visible{outline:2px solid #ff5a36;outline-offset:2px}
+small{display:block;color:#a4a9b1;font-size:11px}.down small{color:#111}
+footer{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px;color:#a4a9b1}
+details{margin-top:14px;color:#a4a9b1}summary{cursor:pointer;color:#d8dade}table{border-spacing:0 6px}th{text-align:left;font-weight:400;padding-right:12px}td{padding-right:12px}
+input:not([type=checkbox]),select{font:inherit;color:#d8dade;background:#33373d;border:1px solid #4a4f57;border-radius:6px;padding:6px;width:120px}input.bad{border-color:#ff5a36}details button{padding:6px 12px}
+@media(max-width:700px){.radio{grid-template-columns:1fr 1fr}.mid{grid-column:1/3;grid-row:1}}
+</style>
+<main><div class="radio">
+<div class="side" id="L"></div>
+<div class="mid"><canvas id="c" width="320" height="240" aria-label="Radio screen"></canvas><div class="keys" id="K"></div></div>
+<div class="side" id="R"></div></div>
+<footer><span id="st" role="status">Connecting</span><button id="snd" aria-pressed="false">Turn sound on</button><button id="txl" aria-pressed="false">Lock transmit</button><button id="re">Restart radio</button><button id="ign">Cut the supply (ignition off)</button><label><input type="checkbox" id="fast"> Run as fast as possible</label>
+<span>Hold a key for its second function. Turn a knob by scrolling or dragging it, press it by clicking. Hold the space bar to transmit.</span></footer>
+<details><summary>Colours and glyph</summary><p>These change a copy of the radio's firmware. The radio switches off and on again to use them.</p>
+<label>Receiver A <select id="ca"></select></label> <label>Receiver B <select id="cb"></select></label> <label>Highlights <select id="acc"></select></label> <label>Meter <select id="met"></select></label> <label>Top strip <select id="str"></select></label> <label>Scope <select id="sco"></select></label> <label>Boxes <select id="tag"></select></label> <label>Glyph <select id="gly"></select></label> <label><input type="checkbox" id="ico"> Padlock and tone icons</label> <label><input type="checkbox" id="cal"> Glyphs on C4FM calls: show callers' and send mine</label> <label><input type="checkbox" id="nam"> Clearer menu names</label> <label><input type="checkbox" id="dim"> Brightness in 11 steps</label> <label><input type="checkbox" id="vlt"> Supply voltage in the top strip</label> <label><input type="checkbox" id="frq"> 36 frequency colours, one for each receiver (in the radio: FREQUENCY COLOR, for the receiver on top)</label> <label title="A named memory channel shows its name large and its frequency small. Switch it on in the radio: menu 21, MEMORY LIST MODE, OFF + BIG NAME"><input type="checkbox" id="big"> Large memory names in menu 21</label> <label title="The radio refuses to transmit on a busy channel; pressing again within 1.5 s transmits anyway. Switch it on in the radio: menu 47, SQL EXPANSION, OFF + BUSY LOCK"><input type="checkbox" id="bcl"> Busy lock in menu 47</label> <label title="Eighteen colors for the bars of the band scope, chosen in the radio's setup menu under SCOPE COLOR. Scope above is what it starts with"><input type="checkbox" id="sco2"> Scope color menu</label> <label title="Menu letters drawn at the full resolution of the screen; Yaesu draws every point four times"><input type="checkbox" id="shp"> Sharp text</label><label><input type="checkbox" id="gmn"> GLYPH menu in the radio (setup menu 127); the glyph above then counts until one is chosen there</label> <label title="Top bar, keys, meter and lettering in the design of the FTX-1 project, on the pages with one and two receivers"><input type="checkbox" id="msc"> New main screen</label> <label title="Every voice equally loud, in FM and C4FM. Switch it on in the radio: VOICE LEVELER, the last item of the setup menu. It needs the glyph menu"><input type="checkbox" id="lvl"> Voice leveler, last item of the setup menu</label> <label title="Setup menu with clear names, three lines and an explanation of what is chosen. Menu numbers from 5 on are then 1 to 3 higher. It ticks what it needs"><input type="checkbox" id="wrd"> Setup menu in plain words, with explanations</label> <label title="The last four transmissions on this frequency in the lower half of the screen: who, and how strong. In the radio: hold DISP, or menu 8, ACTIVITY VIEW. Menu numbers behind it are then one higher. It ticks what it needs"><input type="checkbox" id="act"> Activity view (hold DISP)</label> <label title="Function list, keypads, memory list, setting pages, PMG and group monitor in the design of the new main screen. It ticks what it needs"><input type="checkbox" id="scr"> All other screens in the new design</label> <label title="137-174 and 400-480 MHz in every sales region, the widest range Yaesu's own firmware has. Outside of the amateur bands transmitting takes an authorization of its own"><input type="checkbox" id="txr"> Wide transmit range</label> <label title="Receives from 21 to 999.99 MHz instead of 108 to 550, without the American cellular telephones (824-849 and 869-894 MHz). How well the radio hears out there is not known"><input type="checkbox" id="rxr"> Wide receive range</label> <span id="lookst" role="status"></span></details>
+<details><summary>Simulated stations</summary><p>Tune to one of these and the radio hears it. Give a station a callsign to make it digital (C4FM), and press MODE until the radio shows DN.</p>
+<table><thead><tr><th>MHz<th>Strength (0 to 10)<th>Sound<th>Callsign<th>Glyph<th></thead><tbody id="air"></tbody></table><button id="add">Add a station</button> <span id="airst" role="status"></span></details></main>
+<script>
+const $=i=>document.getElementById(i),post=e=>fetch('/ev',{method:'POST',body:JSON.stringify(e)}).catch(()=>{});
+// events go out in order
+let chain=Promise.resolve();const send=e=>chain=chain.then(()=>post(e));
+const KEYS=[[7,'POWER','press: lock, hold: off'],[4,'SCOPE',''],[5,'BAND','hold: band skip'],[6,'MODE',''],[9,'DISP','back'],
+ [10,'A / B','hold: copy'],[12,'V/M','hold: memory list'],[13,'PMG','hold: add'],[11,'GM','hold: DG-ID'],[8,'S-DX','hold: auto'],[15,'PTT','hold to transmit']];
+function hold(el,k){let d=false;const on=()=>{if(!d){d=true;el.classList.add('down');send({t:'key',k,down:true})}},off=()=>{if(d){d=false;el.classList.remove('down');setTimeout(()=>send({t:'key',k,down:false}),60)}};
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);on()});for(const x of['pointerup','pointercancel'])el.addEventListener(x,off);
+ el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}});el.addEventListener('keyup',off);el.addEventListener('blur',off)}
+for(const[k,n,h]of KEYS){const b=document.createElement('button');b.textContent=n;const s=document.createElement('small');s.textContent=h||'\u00a0';b.append(s);b.dataset.k=k;$('K').append(b);hold(b,k)}
+function knob(side,id,press,name,note){const w=document.createElement('div');w.className='knob';const b=document.createElement('button');b.className='dial';b.setAttribute('aria-label',name);b.dataset.knob=id;const m=document.createElement('i');b.append(m);
+ const s=document.createElement('small');s.textContent=note;w.append(b,name,s);$(side).append(w);
+ let a=0,acc=0,y=null,moved=false,t=null,down=false;const turn=n=>{a+=n*15;m.style.transform=`rotate(${a}deg)`;send({t:'turn',k:id,n})};
+ const step=v=>{acc+=v;const n=Math.trunc(acc);if(n){acc-=n;turn(n)}};const rel=()=>{clearTimeout(t);t=null;if(down){down=false;b.classList.remove('down');setTimeout(()=>send({t:'key',k:press,down:false}),60)}};
+ const pr=()=>{t=null;down=true;b.classList.add('down');send({t:'key',k:press,down:true})};
+ b.addEventListener('wheel',e=>{e.preventDefault();step(-e.deltaY/(e.deltaMode?1:30))},{passive:false});
+ b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);y=e.clientY;moved=false;t=setTimeout(pr,180)});
+ b.addEventListener('pointermove',e=>{if(y===null||down)return;const d=y-e.clientY;if(moved||Math.abs(d)>5){moved=true;clearTimeout(t);t=null;step(d/8);y=e.clientY}});
+ const up=()=>{if(y===null)return;y=null;if(t){clearTimeout(t);pr();setTimeout(rel,80)}else rel()};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+ b.addEventListener('keydown',e=>{const n={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();turn(n)}else if((e.key===' '||e.key==='Enter')&&!down){e.preventDefault();pr()}});b.addEventListener('keyup',rel);b.addEventListener('blur',rel)}
+knob('L',4,2,'VOL upper','press: squelch');knob('L',1,3,'VOL lower','press: squelch');
+knob('R',0,14,'DIAL','press: 1 MHz steps');knob('R',2,0,'SUB DIAL','press: 1 MHz steps');knob('R',3,1,'FUNC','hold: setup menu');
+const c=$('c'),g=c.getContext('2d'),im=g.createImageData(320,240);let tch=false;
+const xy=e=>{const r=c.getBoundingClientRect();return{x:Math.round((e.clientX-r.left)*320/r.width),y:Math.round((e.clientY-r.top)*240/r.height)}};
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);tch=true;send({t:'touch',...xy(e)})});
+const end=()=>{if(tch){tch=false;setTimeout(()=>send({t:'release'}),120)}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+$('re').onclick=()=>send({t:'restart'});$('ign').onclick=()=>{send({t:'supply'});$('ign').blur()};$('fast').onchange=e=>send({t:'speed',fast:e.target.checked});
+// sound: one player per band; the radio's own volume and squelch decide how loud
+let ax=null,snd=false,last=[[0,''],[0,'']],bufs={};const bands=[{},{}];
+function make(sec,f){const b=ax.createBuffer(1,sec*16000|0,16000),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=f(i/16000,i);return b}
+function morse(t){const C={C:'-.-.',Q:'--.-',D:'-..',E:'.',T:'-',S:'...'},on=[];let p=0;const u=.065;for(const ch of t){if(ch===' '){p+=4*u;continue}for(const m of C[ch]){const l=m==='-'?3*u:u;on.push([p,p+l]);p+=l+u}p+=2*u}
+ return make(p+1,x=>{const k=on.find(o=>x>=o[0]&&x<o[1]);return k?.5*Math.sin(2*Math.PI*700*x)*Math.min(1,(x-k[0])/.005,(k[1]-x)/.005):0})}
+async function sound(){if(ax){snd=!snd;snd?ax.resume():ax.suspend()}else{snd=true;ax=new AudioContext();let l=0,s=0;
+  bufs={tone:make(1,x=>.4*Math.sin(2*Math.PI*1000*x)),morse:morse('CQ CQ DE TEST'),hiss:make(3,()=>l=l*.4+.35*(Math.random()*2-1)),data:make(2,(x,i)=>{if(i%3===0)s=(Math.floor(Math.random()*4)-1.5)/3;return s*.8})};
+  bufs.voice=await ax.decodeAudioData(await(await fetch('/voice.wav')).arrayBuffer());play(last)}
+ $('snd').textContent=snd?'Turn sound off':'Turn sound on';$('snd').setAttribute('aria-pressed',snd)}
+function play(a){last=a;if(!ax||!bufs.voice)return;a.forEach(([v,k,f],i)=>{const b=bands[i],id=k+f;if(!b.g){b.g=ax.createGain();b.g.connect(ax.destination)}
+ b.g.gain.setTargetAtTime(v,ax.currentTime,.01);if(id!==b.id){b.s?.stop();b.s=null;b.id=id;if(bufs[k]){b.s=ax.createBufferSource();b.s.buffer=bufs[k];b.s.loop=true;b.s.connect(b.g);b.s.start()}}})}
+$('snd').onclick=sound;
+// stations; the page's list waits for the glyph names
+let glyphNames=[];
+function row(s){const r=document.createElement('tr'),f=(tag,label,v)=>{const e=document.createElement(tag);e.setAttribute('aria-label',label);if(tag==='select')for(const o of label==='Glyph'?['',...glyphNames]:['voice','tone','morse'])e.append(new Option(o||'none',o));e.value=v;e.onchange=save;const d=document.createElement('td');d.append(e);r.append(d);return e};
+ const m=f('input','Frequency in MHz',s.mhz.toFixed(3)),l=f('input','Strength',s.level),b=f('input','Loudness in dB',s.db||0),k=f('select','Sound',s.sound),c=f('input','Callsign',s.call||'');l.type=b.type='number';l.min=0;l.max=10;b.min=-30;b.max=12;m.inputMode='decimal';c.maxLength=10;const g=f('select','Glyph',s.glyph||'');
+ const x=document.createElement('button');x.textContent='Remove';x.onclick=()=>{r.remove();save()};const d=document.createElement('td');d.append(x);r.append(d);
+ r.get=()=>{const v=+m.value,ok=v>=100&&v<=1000;m.classList.toggle('bad',!ok);return ok?{mhz:v,level:+l.value||0,db:+b.value||0,sound:k.value,call:c.value,glyph:g.value}:null};$('air').append(r)}
+async function save(){const list=[...$('air').children].map(r=>r.get());if(list.includes(null)){$('airst').textContent='Frequencies must be between 100 and 1000 MHz. Not saved.';return}
+ const r=await post({t:'stations',list});$('airst').textContent=r?.ok?'Saved.':'Could not save.'}
+$('add').onclick=()=>{row({mhz:145.5,level:5,sound:'voice'});save()};
+// colours
+const name=n=>n[0]+n.slice(1).toLowerCase(),group=(l,a)=>{const g=document.createElement('optgroup');g.label=l;g.append(...a.map(n=>new Option(name(n),n)));return g};
+fetch('/look').then(r=>r.json()).then(l=>{if(!l.freq){l.freq=['WHITE'];$('lookst').textContent='The program has been updated. Close the emulator and start it again.'}for(const i of['ca','cb'])$(i).append(group("Yaesu's",l.freq),group('Plain',l.plain.filter(n=>!l.freq.includes(n))),group('Gradients',l.gradients));$('ca').value=l.a;$('cb').value=l.b;$('acc').append(new Option("Yaesu's orange-red",''),...l.accents.map(n=>new Option(name(n),n)));$('gly').append(new Option('None (Yaesu logo)',''),...l.glyphs.map(n=>new Option(n,n)));$('gly').value=l.glyph;$('met').append(new Option("Yaesu's bars",''),...l.meters.map(n=>new Option(n,n)));$('met').value=l.meter;$('str').append(new Option("Yaesu's grey",''),...l.strips.map(n=>new Option(name(n),n)));$('str').value=l.strip;$('sco').append(new Option("Yaesu's blue",''),...l.scopes.map(n=>new Option(name(n),n)));$('sco').value=l.scope;$('tag').append(new Option("Yaesu's blocks",''),new Option('FTX-1 keys, white','KEYS'),new Option('FTX-1 keys, coloured','COLOR'));$('tag').value=l.tags;$('ico').checked=!!l.icons;$('cal').checked=!!l.calls;$('nam').checked=!!l.names;$('dim').checked=!!l.dimmer;$('vlt').checked=!!l.volts;$('frq').checked=!!l.freqmenu;$('big').checked=!!l.bigname;$('bcl').checked=!!l.bclo;$('sco2').checked=!!l.scopemenu;$('txr').checked=!!l.txrange;$('rxr').checked=!!l.rxrange;$('shp').checked=!!l.sharp;$('gmn').checked=!!l.glyphmenu;$('msc').checked=!!l.mainscreen;$('lvl').checked=!!l.level;$('wrd').checked=!!l.words;$('scr').checked=!!l.screens;$('act').checked=!!l.activity;owned();$('acc').value=l.accent;glyphNames=l.glyphs;return fetch('/stations')}).then(r=>r.json()).then(l=>l.forEach(row));
+$('ca').closest('details').ontoggle=()=>fetch('/look').then(r=>r.json()).then(l=>{$('ca').value=l.a;$('cb').value=l.b});   // the radio's own menu may have changed them
+$('ca').onchange=$('cb').onchange=e=>{$('frq').checked=true;$('acc').onchange(e)};
+// the new main screen has its own bar, meter, keys and status words, and takes its glyph from the GLYPH menu: no choices here that would do nothing
+const owned=()=>{const on=$('msc').checked;for(const i of['met','str','tag','ico','gmn']){$(i).disabled=on;$(i).parentElement.title=on?i==='gmn'?'The new main screen needs it':'Part of the new main screen: untick that to choose':''}if(on)$('gmn').checked=true};
+// the leveler needs the glyph menu
+const needs=id=>{if(id==='lvl'&&$('lvl').checked)$('gmn').checked=true;if(!$('gmn').checked)$('lvl').checked=false;
+// what the plain menu and the new screens stand on: ticking them ticks it, unticking a part of it unticks them
+for(const[a,l]of[['scr',['shp','msc']],['wrd',['nam','frq','big','bcl','sco2','shp','gmn']],['act',['nam','frq','big','bcl','sco2','shp','gmn','msc','wrd']]]){if(id===a&&$(a).checked)for(const i of l)$(i).checked=true;owned();if(!l.every(i=>$(i).checked))$(a).checked=false}};
+$('acc').onchange=$('gly').onchange=$('met').onchange=$('str').onchange=$('sco').onchange=$('tag').onchange=$('ico').onchange=$('cal').onchange=$('nam').onchange=$('dim').onchange=$('vlt').onchange=$('frq').onchange=$('big').onchange=$('bcl').onchange=$('sco2').onchange=$('txr').onchange=$('rxr').onchange=$('shp').onchange=$('gmn').onchange=$('msc').onchange=$('lvl').onchange=$('wrd').onchange=$('scr').onchange=$('act').onchange=async e=>{owned();needs(e.target.id);const r=await send({t:'look',digits:'',...(e.target.id==='ca'?{a:$('ca').value}:e.target.id==='cb'?{b:$('cb').value}:{}),accent:$('acc').value,glyph:$('gly').value,meter:$('met').value,strip:$('str').value,scope:$('sco').value,tags:$('tag').value,icons:$('ico').checked,calls:$('cal').checked,names:$('nam').checked,dimmer:$('dim').checked,volts:$('vlt').checked,freqmenu:$('frq').checked,bigname:$('big').checked,bclo:$('bcl').checked,scopemenu:$('sco2').checked,txrange:$('txr').checked,rxrange:$('rxr').checked,sharp:$('shp').checked,glyphmenu:$('gmn').checked,mainscreen:$('msc').checked,level:$('lvl').checked,words:$('wrd').checked,screens:$('scr').checked,activity:$('act').checked});$('lookst').textContent=r?.ok?'Restarting the radio with the new look.':'Could not change the look.';setTimeout(()=>$('lookst').textContent='',9000)};
+// transmit: the space bar while held, or the lock button
+let sp=false,lk=false,tx=false;const ptt=()=>{const on=sp||lk;if(on===tx)return;tx=on;send({t:'key',k:15,down:on});document.querySelector('[data-k="15"]').classList.toggle('down',on)};
+const lock=v=>{lk=v;$('txl').textContent=v?'Stop transmitting':'Lock transmit';$('txl').setAttribute('aria-pressed',v);$('txl').classList.toggle('down',v);ptt()};
+addEventListener('keydown',e=>{if(e.key!==' '||e.target.closest('button,input,select,summary'))return;e.preventDefault();sp=true;ptt()});
+addEventListener('keyup',e=>{if(e.key===' '&&sp){sp=false;ptt()}});addEventListener('blur',()=>{sp=false;ptt()});$('txl').onclick=()=>{lock(!lk);$('txl').blur()};
+
+(async()=>{let n='';for(;;)try{const r=await fetch('/screen?'+n),d=new DataView(await r.arrayBuffer());if(!r.ok)throw 0;n=r.headers.get('X-Seq');play(JSON.parse(r.headers.get('X-Audio')));
+ for(let i=0,o=0;i<153600;i+=2,o+=4){const v=d.getUint16(i,true);im.data[o]=(v>>11)*255/31;im.data[o+1]=(v>>5&63)*255/63;im.data[o+2]=(v&31)*255/31;im.data[o+3]=255}
+ g.putImageData(im,0,0);const li=+r.headers.get('X-Light');$('c').style.filter=li<1?`brightness(${li?.12+.88*li:0})`:'';const s=r.headers.get('X-State');if(s!=='on'&&lk)lock(false);$('ign').textContent=s==='cut'?'Turn ignition on':'Cut the supply (ignition off)';$('st').textContent=s==='on'?'Speed '+(+r.headers.get('X-Speed')).toFixed(2)+'x of the real radio':s==='off'?'Radio is off. Press POWER to start it.':s==='starting'?'Starting the radio':s==='cut'?'The supply is cut, as with the ignition off.':'The emulator stopped. Press POWER to restart it.'}
+ catch(e){$('st').textContent='Lost the emulator. Is it still running?';await new Promise(f=>setTimeout(f,1000))}})();
+</script></html>

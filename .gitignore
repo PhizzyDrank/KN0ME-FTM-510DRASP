@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.DS_Store
+# Yaesu's firmware and everything made from it: never in here
+*.SFL
+/firmware/*.bin
+/build/
+/mods/build/
+# the emulator's compiled core, made by rxvm/rxcore/build.sh
+*.dylib
+*.so
+/rxvm/rxcore/pgo-raw/
+# the emulated radio's memory; the tests need test-eeprom.bin
+/state/*
+!/state/test-eeprom.bin
+/screens/
