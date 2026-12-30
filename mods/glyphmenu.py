@@ -40,7 +40,7 @@ def main_runs(rom, name, calls, lines=False):
     peek = lambda at, n: bytes(rom[(at + i ^ 3) - MAIN] for i in range(n)); w = lambda t, n: t.ljust(n).encode('utf-16-be')
     text = b''.join(bytes([len(t)]) + w(t.ljust(14) + (chr(0xE000 + n) if n else ' ') + '\x01' if lines else t.ljust(15) + (chr(0xE000 + n) if n else ' '), 16) for n, t in enumerate(CHOICES)); assert max(map(len, CHOICES)) < 15      # behind the name, not shown: the number, for the picture beside the explanation (mods/c/help_panel.c)
     code, at = cc.build('glyph_body', BODY, True, {'show': 0xFFEDB8E5, 'labels': LABELS, 'spare_fields': 0xFFEB0BD9, 'begin': 0xFFEB0D45, 'then': 0xFFEB1BB4, 'then_other': 0xFFEB1C1F} | ({'old_step': int.from_bytes(ledmenu.step(rom, ITEM)[1], 'big')} if lines else {}), {'TALK': TALK[0], 'TALKING': TALKING[0], 'TALK_OTHER': TALK[1], 'TALKING_OTHER': TALKING[1], 'GLYPHS': len(CHOICES), 'GLYPH_FIRST': first(name), **({'OWN_LINES': 1} if lines else {})})
-    assert set(rom[LABELS - MAIN:BODY + 768 - MAIN]) == {255} and LABELS + len(text) <= BODY and len(code) <= 768, len(code)
+    assert set(rom[LABELS - MAIN:BODY + 1024 - MAIN]) == {255} and LABELS + len(text) <= BODY and len(code) <= 1024, len(code)
     assert rom[STEP_AT - MAIN:STEP_AT - MAIN + 4] == bytes.fromhex('fff311cb') and peek(LABEL_AT, 6) == b'\xfb\x12' + u32(-1552404), peek(LABEL_AT, 6).hex()
     out = [turned(rom, BODY, code)]
     out.append((LABELS, b'\xff' * len(text), text))

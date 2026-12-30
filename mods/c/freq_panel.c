@@ -1,8 +1,8 @@
 /* Panel (SUB): the selected receiver's white frequency digits and the other one's grey ones, each in the colour whose number came with the message; the grey ones are
    dark already and stay so.  Stands in for the call that unpacks a picture. */
 #include "tint.h"
-#define CHOICE (*(volatile u8 *)0xE168)
-#define OTHER (*(volatile u8 *)0xE16B)
+#define CHOICE (*(volatile u8 *)0xE168 & 63)            /* above it, mods/c/style.h */
+#define OTHER (*(volatile u8 *)0xE16B & 63)
 #define IN(from, to) (at >= (from) && at < (to))
 extern void unpack(const struct picture *, u16 *);
 

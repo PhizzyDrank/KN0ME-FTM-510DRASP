@@ -11,4 +11,6 @@ static void dot(u16 *p, int v, unsigned c)               /* v 0-64 over what is 
     *p = r << 11 | g << 5 | b;
 }
 
+#ifndef NO_LETTERS
 static void half(u16 *p, const u8 *d, int i, unsigned c) { dot(p + i, ((i & 1 ? d[i >> 1] >> 4 : d[i >> 1] & 15) * 273 + 32) >> 6, c); }      /* point i of a stored row */
+#endif

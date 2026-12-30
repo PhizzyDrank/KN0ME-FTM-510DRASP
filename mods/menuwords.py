@@ -1,10 +1,10 @@
 """The words of the setup menu: number | name, up to 16 letters ('' = Yaesu's or mods/names.py's) | explanation, two lines of 35
 and below an item its choices, indented: value as the radio has it > what is shown instead, up to 16 ('' = the same) | explanation while it is being chosen.
-\\x02 and \\x01 are Yaesu's signs for minus and plus.  A1 to A15 are our own lines, behind the items named in OWN; A5 only with mods/activity.py, A15 with mods/level.py.  Meanings: Yaesu's Advance, APRS and GM manuals; SEARCH SETUP from the FT3D's WIRES-X manual."""
+\\x02 and \\x01 are Yaesu's signs for minus and plus.  A1 to A17 are our own lines, behind the items named in OWN; A5 only with mods/activity.py, A15 with mods/level.py, A17 with both (mods/visual.py).  Meanings: Yaesu's Advance, APRS and GM manuals; SEARCH SETUP from the FT3D's WIRES-X manual."""
 TITLES = {'TX': 'TRANSMIT', 'RX': 'RECEIVE', 'SIGNALING': 'TONES AND CALLS', 'GM': 'GROUP MONITOR', 'SD CARD': 'MEMORY CARD', 'OPTION': 'ACCESSORIES', 'CONFIG': 'RADIO SETTINGS', 'CLONE': 'COPY RADIO', 'FUNCTION MENU': 'QUICK MENU'}
 ADD = 0xFFEF301A, 'Write to FUNCTION MENU', '   Add to QUICK MENU  '        # under the quick menu while an item is being added to it
-OWN = {3: ['A4'], 4: ['A1', 'A6'], 5: ['A5'], 6: ['A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14'], 8: ['A7'], 16: ['A15'], 21: ['A2'], 47: ['A3']}      # at most seven (mods/c/help_panel.c: height)
-def own(activity, leveler=False): return {n: k for n, k in OWN.items() if (k != ['A5'] or activity) and (k != ['A15'] or leveler)}
+OWN = {2: ['A16'], 3: ['A4'], 4: ['A1', 'A6', 'A17'], 5: ['A5'], 6: ['A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14'], 8: ['A7'], 16: ['A15'], 21: ['A2'], 47: ['A3']}      # at most seven (mods/c/help_panel.c: height)
+def own(activity, leveler=False): return {n: k if n != 4 or activity and leveler else k[:2] for n, k in OWN.items() if (k != ['A5'] or activity) and (k != ['A15'] or leveler)}
 def parents(activity, leveler=False):
     """for the C code, n = Yaesu's number of an item: how many lines of ours are behind it, how many are before it in the list, and which of our records is its first"""
     o = own(activity, leveler); at = [0]
@@ -18,6 +18,17 @@ WORDS = '''
  5 MID>5|1 is the darkest, 11 the brightest.
  11 MAX>11 BRIGHTEST|1 is the darkest, 11 the brightest.
  1>1 DARKEST|1 is the darkest, 11 the brightest.
+A16|STYLE|Colors of the whole screen, five dark and five light.
+ DARK>|Black, with yellow for what is chosen.
+ BLACKICE>|Dark: black with cold blue keys.
+ LAKE>|Dark: deep blue-grey.
+ GHOST>|Dark: black and plain grey.
+ SLATE>|Dark: soft black with grey keys.
+ GLACIER>|Light: ice blue with white keys.
+ STRATA>|Light: pale blue, darker bar on top.
+ TINT>|Light: almost white.
+ CERAMIC>|Light: cool white with bright keys.
+ DRIFT>|Light: plain light grey.
 3|FREQ COLOR A|Color of the large frequency on receiver A.
 A4|FREQ COLOR B|Color of the large frequency on receiver B.
 4|SCOPE WIDTH|How many channels the band scope shows at once.
@@ -46,6 +57,12 @@ A6|SCOPE SPEED|How often the bars of the band scope are measured again.
  NORMAL>|About 3 times a second, as Yaesu made it.
  FAST>|About 5 times a second. If bars drop or smear, choose NORMAL.
  FASTEST>|About 8 times a second. If bars drop or smear, choose FAST.
+A17|VISUALIZER|What the SCOPE key shows below the frequency.
+ BAND SCOPE>|The signals near your frequency.
+ BARS>|The sound you hear. Low tones left, high tones right.
+ LINE>|The same as one curve.
+ MIRROR>|The same, to both sides of a middle line.
+ WAVE>|The sound itself, as on an oscilloscope.
 5|POSITION SCREEN|How your GPS position is shown.
  COMPASS>|A compass with the direction and distance of other stations.
  NUMERIC>COORDINATES|Latitude and longitude in figures.
@@ -291,7 +308,7 @@ A3|BUSY CH LOCKOUT|No transmitting while the channel is in use.
 
 
 def table():
-    """{number or A1-A15: (name, explanation, [(value, shown, explanation)])}"""
+    """{number or A1-A17: (name, explanation, [(value, shown, explanation)])}"""
     out, last = {}, None
     for l in WORDS.strip('\n').split('\n'):
         if l[0] == ' ': v, rest = l[1:].split('>', 1); s, h = rest.split('|'); assert len(s) <= 16, l; last[2].append((v, s, h))

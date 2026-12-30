@@ -10,6 +10,7 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; ty
 #define OFF RGB(140, 142, 148)                           /* letters on the other receiver's keys */
 #define DARK RGB(84, 87, 94)                             /* RX with nothing to hear */
 #define AMBER RGB(255, 150, 32)
+#include "style.h"
 #define RED RGB(255, 40, 24)
 #define HIGH RGB(112, 170, 255)
 #define UNLIT RGB(32, 40, 48)
@@ -19,7 +20,8 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; ty
 #define WINDOW 0x5BFAC
 #define B ((const volatile u8 *)0x5BFFF)                 /* the body's message, as Yaesu's page keeps it; pairs are receiver 1, 2 */
 #define SEEN(r) ((volatile u8 *)0xE36C + 9 * ((r) - 1))  /* Yaesu's list of digits drawn; he empties it at each call and never fills it.  Here: the last frequency, for calls */
-#define COLOUR(up) (*(volatile u8 *)((up) ? 0xE168 : 0xE16B))      /* frequency colours, mods/freqmenu.py */
+#define MIXED (*(volatile u8 *)0xE168)                   /* the first of them, and two bits of mods/c/style.h */
+#define COLOUR(up) (*(volatile u8 *)((up) ? 0xE168 : 0xE16B) & 63)      /* frequency colours, mods/freqmenu.py */
 #define GLYPH (*(const volatile u8 *)0xE169 >> 1)        /* mods/glyphmenu.py */
 #define BIG (HAS_NAMES && (GLYPHS ? *(const volatile u8 *)0xE169 & 1 : *(const volatile u8 *)0xE169 == 1))      /* MEMORY LIST MODE (menu 21), mods/bigname.py: names large, frequency small; or the other way round */
 #define BLANK 0x64
@@ -108,9 +110,12 @@ static void key(int x, int y, int w, int h, int red, const char *s, int n, unsig
     for (int i = 0; i < h; i++) {
         int k = i * 256 / (h - 1), in = i == 0 || i == h - 1 ? 2 : i == 1 || i == h - 2 ? 1 : 0, r = 56 - (38 * k >> 8), g = 58 - (39 * k >> 8), b = 65 - (43 * k >> 8);
         if (i == 1) { r = 92; g = 96; b = 106; }
+        if (STYLE && !red) { fill(x + in, y + i, w - 2 * in, 1, face(i, h)); continue; }
+        if (red && LIGHT) { fill(x + in, y + i, w - 2 * in, 1, RED); continue; }
         if (red) { r = r / 2 + 128; g = g / 2 + 12; b = b / 2 + 8; }
         fill(x + in, y + i, w - 2 * in, 1, RGB(r, g, b));
     }
+    if (red && LIGHT) c = 0;                             /* there black becomes the page */
     text(&letters, x + (w - wide(s, n)) / 2, y + (h - 12) / 2, s, n, c, 1);
 }
 
@@ -228,14 +233,14 @@ static void small_digits(int r)
 
 static void large_digits(int r)                          /* Yaesu's, red on the air */
 {
-    u8 kept[18]; int red = (B[1 + r] & 15) == 2, was = COLOUR(1), x = 74;      /* always with room for the two small ones, which come and go while tuning */
+    u8 kept[18]; int red = (B[1 + r] & 15) == 2, was = MIXED, x = 74;      /* always with room for the two small ones, which come and go while tuning */
    
     for (int i = 0; i < 18; i++) kept[i] = SEEN(1)[i];
-    if (red) COLOUR(1) = 0;                              /* white: a colour that fades to black would lose its shape */
+    if (red) MIXED = was & 0xC0;                              /* white: a colour that fades to black would lose its shape */
     band(r); big_digits(x, 52, 0); band(255);
     for (int i = 0; i < 18; i++) SEEN(1)[i] = kept[i];
     if (!red) return;
-    COLOUR(1) = was;
+    MIXED = was;
     for (u16 *p = SCREEN + 320 * 50, *e = p + 320 * 48; p < e; p++) if (*p) {
         int o = *p, v = o >> 5 & 63, a = (o >> 11) * 2, b = (o & 31) * 2;
         if (a > v) v = a;

@@ -40,7 +40,12 @@ __asm__(".global _labelled\n_labelled: bsr.a _label\n rtsd #8\n");
 #endif
 
 /* instead of Yaesu's last store of 96 while he makes a start-up screen's message (page 9) */
-void start(void) { AT(0x807269) = 96; AT(0x807094) = AT(0x807238) = glyph() << 1; }
+void start(void)
+{
+    int k = style();
+    AT(0x807269) = 96; AT(0x807094) = AT(0x807238) = glyph() << 1;
+    AT(0x807093) = AT(0x807237) = (k & 3) << 6; AT(0x807096) = AT(0x80723A) = (k >> 2) << 6;      /* as in body_send.c */
+}
 
 /* command 08 carries the four spare fields of a call; five spaces in the first become G L, two letters for the number and one to check them */
 void own(volatile const u8 *source)

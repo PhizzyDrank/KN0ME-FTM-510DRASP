@@ -113,6 +113,9 @@ def active(look):
     return bool(f[23])
 
 
+def visuals(look): """VISUALIZER: where both the activity view and the leveler are"""; return active(look) and levels(look)
+
+
 def runs(look):
     """look: 'DIGITS,ACCENT,GLYPH,ICONS,CALLS,METER,STRIP,NAMES,DIMMER,VOLTS,SCOPE,FREQMENU,BIGNAME,BCLO,TAGS,SCOPEMENU,SHARP,GLYPHMENU,MAINSCREEN,LEVEL,WORDS,SCREENS,TXRANGE,ACTIVITY,RXRANGE' by name; ICONS, CALLS, NAMES, DIMMER, VOLTS, FREQMENU, BIGNAME, BCLO, SCOPEMENU (SCOPE is then what it starts with), SHARP, GLYPHMENU, MAINSCREEN, LEVEL (which needs GLYPHMENU) WORDS (plain) and ACTIVITY (active) '1' or empty, TAGS KEYS or COLOR; each may be empty or left out (Yaesu's own)."""
     rom = (ROOT / 'firmware/sub.bin').read_bytes(); d, a, g, i, c, m, t, *_, o, f, k, _, b, w, x, y, z = (look.split(',') + [''] * 19)[:19]; words = plain(look); skinned = bool((look.split(',') + [''] * 22)[21]); view = active(look)
@@ -135,10 +138,12 @@ def runs(look):
     if words: import helptext; out += helptext.sub_runs(rom, view, white, bool(f and z), bool(w), bool(levels(look)))
     if words and a == 'AMBER': import darkkeys; out += darkkeys.runs(apply(rom, out), rom)
     if levels(look): import level; out += level.sub_runs(apply(rom, out))
+    if visuals(look): import visual; out += visual.sub_runs(apply(rom, out), rom)
     if z: import mainscreen; out += mainscreen.sub_runs(apply(rom, out), f, y, k)      # last: it takes over places the others use
     if skinned:
         if not (x and z): raise ValueError('SCREENS needs SHARP and MAINSCREEN')
         import skin; out += skin.sub_runs(apply(rom, out), words)      # last: it stands before what the others left
+    if words: import style; out += style.sub_runs(rom)
     return out
 
 
@@ -150,7 +155,7 @@ def main_runs(look):
     if l: import bclo; out += bclo.main_runs(rom, words)
     w, _, y = (look.split(',') + [''] * 18)[15:18]
     if f or k or w or y: import freqmenu; out += freqmenu.send_runs(rom, look.split(',')[10] if w else None, bool(f), g if y else None, levels(look), words, view)
-    if w: import scopemenu, scopewindow; out += scopemenu.main_runs(rom, look.split(',')[10], words) + scopewindow.main_runs(rom)
+    if w: import scopemenu, scopewindow; out += scopemenu.main_runs(rom, look.split(',')[10], words, visuals(look)) + scopewindow.main_runs(rom)
     if y: import glyphmenu; out += glyphmenu.main_runs(rom, g, bool(c), words)
     if v: import volts; out += volts.runs(rom)
     if b: import dimmer; out += dimmer.runs(rom)
@@ -158,7 +163,7 @@ def main_runs(look):
     if c: import c4fm, callhold; out += c4fm.main_runs(rom, c4fm.NAMES.index(g) + 1 if g and not y else 0) + callhold.main_runs(rom)
     if (look.split(',') + [''] * 23)[22]: import txrange; out += txrange.main_runs(rom)
     if (look.split(',') + [''] * 25)[24]: import rxrange; out += rxrange.main_runs(rom)
-    if words: import ledmenu; out += ledmenu.main_runs(rom)
+    if words: import ledmenu, style; out += ledmenu.main_runs(rom) + style.main_runs(apply(rom, out, MAIN))
     if words: import helptext, plainwords; out += helptext.main_runs(rom, view, bool(levels(look))); new = apply(rom, out, MAIN); out += helptext.names(new) + plainwords.runs(new)
     if view: import activity; out += activity.main_runs(rom)
     if levels(look): import level; out += level.main_runs(apply(rom, out, MAIN), words)

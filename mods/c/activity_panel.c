@@ -3,7 +3,8 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; ty
 #include "letters.h"
 #include "own.h"
 #include "activity.h"
-#define VIEW (*(volatile u8 *)0xE16A & 128)              /* from the body (mods/c/body_send.c); the rest of it is the scope's colour */
+#include "visual.h"
+#define VIEW (PICTURE == PICTURE_VIEW)
 extern void old_paint(void);
 __asm__(".global _old_paint\n_old_paint:\n add #-144, r0, r0\n bra.a _paint_on\n");
 #define SENT ((const volatile u8 *)0x5BFBC + 199)        /* Yaesu's screen state: the scope's levels */

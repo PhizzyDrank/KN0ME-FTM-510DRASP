@@ -1,7 +1,7 @@
 /* Panel (SUB): a named memory channel shows its name large where the frequency stands, and the frequency small where the name stood.
    Stands before Yaesu's two routines that draw them; all layouts with both draw the frequency at 35,83 and the name at 35,52. */
 #include "tint.h"
-#define COLOUR (*(volatile u8 *)0xE168)
+#define COLOUR (*(volatile u8 *)0xE168 & 63)
 #ifdef GLYPHS                                            /* above bit 0 the glyph (mods/glyphmenu.py); without it the code stays byte for byte as on the radio */
 #define BIG (*(volatile u8 *)0xE169 & 1)
 #else

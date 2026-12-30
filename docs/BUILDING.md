@@ -43,8 +43,8 @@ Without changes of your own, `build/` then holds exactly the release (SHA-256):
 
 | File | |
 |---|---|
-| MAIN | `2b1091437d8b9fcdd6a07bc1c15d401b714131cdb71993651d9bb8136218da4d` |
-| SUB | `3c29ba642d57b34aa1f0a60d95f2571045e9bd0ea7b21730b367f6f8f764631a` |
+| MAIN | `cfb9cc05c193efa37026365ea7dac2e2519af2e338f3bf6970ac06dfe8d01025` |
+| SUB | `60a6bcaeda8b970a00de310cc4835268a50bfb878502f2b69084eff8e0d18a66` |
 
 Another compiler version can give other bytes that do the same. How to put the files on a radio is on the [patcher's page](https://phizzydrank.github.io/fine-firmwares/#ftm-510d). Always flash both.
 

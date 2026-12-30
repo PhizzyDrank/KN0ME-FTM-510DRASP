@@ -12,7 +12,7 @@ import cc, menuwords, pagewords, room
 from c4fm import MAIN, turned
 SUB = 0xFFC00000
 SPACE, HIGH = 5, 17
-SAMPLED = {3: 224, 'A4': 224, 'A1': 224, 'A7': 224} | {f'A{n}': 240 for n in range(8, 15)}                 # their explanations leave room for a picture
+SAMPLED = {3: 224, 'A4': 224, 'A1': 224, 'A7': 224, 'A17': 224} | {f'A{n}': 240 for n in range(8, 15)}                 # their explanations leave room for a picture
 CODE, PAGE_CODE = room.HELP_CODE, room.PAGE_CODE
 PAINTERS = 0xFFF02E5C                                    # Yaesu's list of what repaints a part of this page: 0 the value, 1 all lines, 2-5 one line
 VALUE_BOX, LINES, HEIGHT, RULE, HEADING = 0xFFF6AD81, 0xFFF6B12A, 0xFFF2C7A8, 0xFFF6B043, 0xFFF68500
@@ -110,7 +110,7 @@ def build(rom, activity=False, white=None, colours=False, scope=False, leveler=F
     import shapes, glyphmenu
     more, defs = {}, {}
     if colours: import mainscreen, freqmenu; more |= {'digits_a': mainscreen.data(rom)[1]['digits_a'], 'stops': freqmenu.STOPS}; defs |= {'COLOURS': 1}
-    if scope: import scopemenu; more['shades'] = scopemenu.SHADES; defs |= {'SCOPE_BLUE': scopemenu.NAMES.index('BLUE'), 'TALL': scopemenu.TALL}
+    if scope: import scopemenu, visual; more['shades'] = scopemenu.SHADES; defs |= {'SAMPLE_AT': f'{visual.SAMPLE:#x}'} if activity and leveler else {}; defs |= {'SCOPE_BLUE': scopemenu.NAMES.index('BLUE'), 'TALL': scopemenu.TALL}
     code, s = cc.build('help_panel', CODE[0] + 7 & ~7, False, {'preview': shapes.build(white)[1]['preview'], 'items': place['items'], 'parts': place['parts'], 'sizes': place['sizes'], 'pairs': place['pairs'], 'old_line': 0xFFF6B191, 'fill': 0xFFF4F36D, 'mark': 0xFFF4EE97, 'unmark': 0xFFF4EF9C, 'box_on': VALUE_BOX + 5, 'heading_on': HEADING + 4,
                                                           'old_lines': 0xFFF6A4CF, 'old_value': 0xFFF6A467, 'old_row_a': 0xFFF6A546, 'old_row_b': 0xFFF6A5C0, 'old_row_c': 0xFFF6A63C, 'old_row_d': 0xFFF6A6B8} | more,
                        menuwords.parents(activity, leveler) | {'OWN': own, 'ITEMS': most, 'TEXT_MOST': 88, 'SPACE': SPACE, 'DEAD': 222, 'GLYPHS': len(glyphmenu.CHOICES)} | defs)

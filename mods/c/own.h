@@ -9,6 +9,13 @@
 #define COLOUR_BYTE (*(volatile unsigned char *)0x809EEA)
 #define VIEW_BYTE (*(volatile unsigned char *)0x809EDA)
 #define SPEEDS 3
+/* 0x800033, EEPROM 0x2B3, in the page of the menu's settings: 0xA0 + the look of the screen (mods/style.py); anything else = DARK, as after a reset */
+#define STYLE_BYTE (*(volatile unsigned char *)0x800033)
+static inline int style(void) { int n = STYLE_BYTE ^ 0xA0; return n < 10 ? n : 0; }
+/* 0x800032, EEPROM 0x2B2, beside it: 0xA0 + what the page of the SCOPE key shows (mods/visual.py); anything else = the band scope */
+#define VISUALS 5
+#define VISUAL_BYTE (*(volatile unsigned char *)0x800032)
+static inline int visual(void) { int n = VISUAL_BYTE ^ 0xA0; return n < VISUALS ? n : 0; }
 static inline int view_ours(void) { int n = VIEW_BYTE >> 4; return n >= 10 && n < 10 + SPEEDS; }
 static inline int scope_speed(void) { return view_ours() ? (VIEW_BYTE >> 4) - 10 : 0; }
 static inline int view(void) { return view_ours() ? VIEW_BYTE & 15 : 0; }

@@ -14,6 +14,8 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; ty
 #define RED RGB(255, 40, 24)
 #define BOX RGB(32, 34, 40)
 #define AMBER RGB(255, 150, 32)                          /* the volume */
+#include "style.h"
+#define ON_RED (LIGHT ? 0 : INK)                         /* a light look turns black into its page, white into its letters */
 #define SCREEN (*(u16 *volatile *)(*(u32 *)0x5C210 + 12))
 struct picture { u16 w, h; const u8 *data; u8 format; };
 struct font { u8 capital, space; u16 z; const u8 *dots[2]; struct { u16 at; u8 w, step; s8 x, y; u8 h, z; } c[96]; };      /* as in mainscreen_panel.c */
@@ -65,6 +67,7 @@ static void key(int x, int y, int w, int h, int style)
     for (int j = 0; j < h && y + j < 240; j++) {
         int cut = j == 0 || j == h - 1 ? 2 : j == 1 || j == h - 2 ? 1 : 0, k = 38 * j / (h - 1); unsigned c = RGB(56 - k, 58 - k, 65 - k);
         if (j == 1) c = RGB(92, 96, 106);
+        if (STYLE) c = face(j, h);
         if (style == FIELD) c = BOX;
         if (lit) c = ACCENT;
         fill(x + cut, y + j, w - 2 * cut, 1, c);
@@ -250,7 +253,7 @@ static void row(int i, int y)
     s[n] = 0; const char *t = named ? s : f; const struct font *w = &big;
     if (wide(w, t) > 169) w = &slim;
     if (wide(w, t) > 169) w = &tiny;
-    if (tx) sign(heard && !sends ? y + 3 : y + 12, 'T', sends ? RED : ACCENT, sends ? INK : 0);
+    if (tx) sign(heard && !sends ? y + 3 : y + 12, 'T', sends ? RED : ACCENT, sends ? ON_RED : 0);
     if (heard && !sends) sign(tx ? y + 22 : y + 12, 'R', INK, 0);
     unsigned ink = heard || sends ? INK : GREY;
     if (vol) right(313, y + 6, said[VOLUME], INK);

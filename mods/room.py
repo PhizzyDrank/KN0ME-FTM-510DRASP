@@ -16,13 +16,15 @@ SHAPES = (0xFFCE4053, 0xFFCE60D3), (0xFFCA753B, 0xFFCA8BDE)                    #
 CODE = 0xFFCB393E, 0xFFCB54E7                                                 # what draws them; the panel's text table; large names, when the glyph is a menu
 SCREEN = tuple((a, a + 4161) for a in (0xFFC6F5EB, 0xFFC86760, 0xFFCA9C1F, 0xFFCAED64, 0xFFCB9435))      # the main screen's lettering, words and lower digits (mods/mainscreen.py)
 SCREEN_CODE = 0xFFE5CF98, 0xFFE5EEBE                      # and its code
-HELP_CODE = 0xFFC84C49, 0xFFC8571F                       # the setup menu's three lines and explanations (mods/helptext.py), and their letters and words
-HELP = (0xFFCCBFFC, 0xFFCCCBD8), (0xFFCD3347, 0xFFCD3F0F), (0xFFDFA8F0, 0xFFDFB214), (0xFFCB60E1, 0xFFCB6C00), (0xFFC43228, 0xFFC43BF4), (0xFFDF84CF, 0xFFDF8CDB), (0xFFCFEE16, 0xFFCFF4A3),\
-    (0xFFC411A6, 0xFFC41711), (0xFFC4415F, 0xFFC446CA), (0xFFC55DFC, 0xFFC56367), (0xFFC74DA4, 0xFFC7530F), (0xFFC7F997, 0xFFC7FF02)
+HELP_CODE = 0xFFCD3347, 0xFFCD3F0F                       # the setup menu's three lines and explanations (mods/helptext.py), and their letters and words
+HELP = (0xFFCCBFFC, 0xFFCCCBD8), (0xFFC84C49, 0xFFC8571F), (0xFFDFA8F0, 0xFFDFB214), (0xFFCB60E1, 0xFFCB6C00), (0xFFC43228, 0xFFC43BF4), (0xFFDF84CF, 0xFFDF8CDB), (0xFFCFEE16, 0xFFCFF4A3),\
+    (0xFFC411A6, 0xFFC41711), (0xFFC4415F, 0xFFC446CA), (0xFFC55DFC, 0xFFC56367), (0xFFC74DA4, 0xFFC7530F), (0xFFC7F997, 0xFFC7FF02), (0xFFC95AE5, 0xFFC96050)
+STYLE = (0xFFC8EE89, 0xFFC8F3F4), (0xFFC91F4C, 0xFFC924B7)      # the looks of the screen (mods/style.py)
+VISUAL = 0xFFC99BE9, 0xFFC9A154                           # a table for the pictures of the sound (mods/visual.py)
 PAGE_CODE = 0xFFECE274, 0xFFECE97C                       # and of the pages behind its items (mods/c/page_panel.c)
 ACTIVITY = 0xFFCA5836, 0xFFCA5DA1                         # the activity view (mods/activity.py)
 SMALL = (0xFFDC15F3, 0xFFDC2207), (0xFFDC3573, 0xFFDC3B1F)     # until 2026-12-26 in the gap: the bar's segments (mods/meter.py), the frequency's colours and what puts them on (mods/freqmenu.py)
-TAKEN = {'activity view': (ACTIVITY,), 'bar and frequency colours': SMALL, 'menu words': HELP + (HELP_CODE, PAGE_CODE), 'main screen': SCREEN + (SCREEN_CODE,), 'glyph outlines': SHAPES, 'glyph code': (CODE,), 'sharp text': ((0xFFDCB2A4, 0xFFDCF474), (0xFFE57960, 0xFFE59886)), 'sound pictures and leveler': ((0xFFE83200, 0xFFE858E0),),
+TAKEN = {'looks of the screen': STYLE, 'activity view': (ACTIVITY,), 'pictures of the sound': (VISUAL,), 'bar and frequency colours': SMALL, 'menu words': HELP + (HELP_CODE, PAGE_CODE), 'main screen': SCREEN + (SCREEN_CODE,), 'glyph outlines': SHAPES, 'glyph code': (CODE,), 'sharp text': ((0xFFDCB2A4, 0xFFDCF474), (0xFFE57960, 0xFFE59886)), 'sound pictures and leveler': ((0xFFE83200, 0xFFE858E0),),
          'keys (mods/tags.py) and accent paint over these': ((0xFFDB052D, 0xFFDB4181), (0xFFEDBE84, 0xFFEDCA34), (0xFFEDF8F4, 0xFFEE04A4)),
          'left out: the code holds numbers that would be addresses in there': ((0xFFC40165, 0xFFC406D0), (0xFFDAF7C5, 0xFFDB052D))}
 # Not in areas(), because Yaesu's program does name them: the frames of rows, 0xFFE3ADC2-0xFFE574C2 (116,480 bytes).  mods/skin.py draws those itself and so may use their place; only with it.

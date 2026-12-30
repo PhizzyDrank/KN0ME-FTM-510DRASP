@@ -99,7 +99,30 @@ Not possible from here: anything inside the voice chip.
 ## The light above the dial (found 2026-12-27; code, manual and emulator, not a radio)
 - Yaesu's manual, page 24, calls it the mode indicator: blue VFO and M-GRP, green M-ALL, red M-AIR, M-VHF, M-UHF and OTHER, orange PMG. Three lights, each on or off: panel PC1 (0x8C02C bit 1) green, P82 (0x8C028 bit 2) blue, P80 (bit 0) red, set at 0xFFF2DE4C from 0xE163, bits 0-2. Which pin is which colour follows from that table.
 - The body makes the number at 0xFFEC806B (receiver A selected) and 0xFFEC82FC (B), and stores it at 0xFFEC80D4 and 0xFFEC8365 in 0x80708E and its copy 0x807232.
-- EEPROM 0x2B4-0x2B6 (RAM 0x800034-36) are ours: seven fields of three bits, each turned by Yaesu's colour, so that 0 is his. They lie in the page of the menu's settings, are saved at each change and cleared by a factory reset. Yaesu does not touch 0x2AA-0x2B6 (code followed by base register; junk there changed nothing and was saved back intact).
+- EEPROM 0x2B4-0x2B6 (RAM 0x800034-36) are ours: seven fields of three bits, each turned by Yaesu's colour, so that 0 is his. They lie in the page of the menu's settings, are saved at each change and cleared by a factory reset. Yaesu does not touch 0x2AA-0x2B6 (0x2B3 is STYLE, below) (code followed by base register; junk there changed nothing and was saved back intact).
+
+## The picture on its way to the display, and STYLE (found 2026-12-29; code and emulator, not a radio)
+
+- The panel paints into a picture of the whole screen at 0x704B000 (320 x 240, two bytes a point). On every page tried it is exactly what the display shows, the start-up screen included. Changed windows
+  go into a queue (0x5C218) and are copied one at a time: 0x5BF94 holds the current one (x, y, width, height, address), 0xFFF4E9F1 starts the copy with 0xFFF51049.
+- The other places he uses in the external RAM: 0x7000000 (what is under a pop-up), 0x7025800 (a copy of the screen), 0x7096000 to 0x70BB800 (windows that are not as wide as the screen, put together).
+  0x7070800, right behind the picture, looks free but is not: the function list paints five rows below the screen's edge.
+- STYLE (`mods/style.py`, `mods/c/style_panel.c`) turns DARK's colours into the look's there, into a second picture at 0x70C0000. That this memory exists follows from his own use of 0x7096000 (more than
+  512 KB, so 1 MB); the panel tries it out before it uses it, and stays DARK if it is not there.
+- EEPROM 0x2B3 (RAM 0x800033) is ours: 0xA0 + the look, 0 to 9; anything else is DARK. The panel gets it in the upper two bits of 0xE168 (the look's lower two) and of 0xE16B. The byte behind those, 0xE16C
+  (body 0x807097), is not free: it is the number of the pop-up.
+- Panel RAM 0x7BF00 (the look on the display) and 0x7C000-0x7CFFF (colours already worked out) are ours.
+
+## Pictures of the sound under the frequency, VISUALIZER (2026-12-29; emulator, and found good on a radio)
+
+- `mods/visual.py`, `mods/c/visual_panel.c`: painter at 0xFFE84000, table at 0xFFC99BEC; panel RAM 0x78820-0x79150, behind the samples of the leveler. at most 35 pictures a second in the place of the band scope.
+- **A redraw asked for by the clock can stop the whole page** (real radio, 2026-12-29: frequency and meters stood still while a visualizer was open, menus worked). Yaesu takes over what the body has sent only in a
+  round of the main loop that finds no redraw waiting (0x5BFA4, 8 bytes). The first build asked every 28 ms; a panel that needs longer than that for a picture never had such a round. The emulator needs a few ms,
+  so a real panel is several times slower at this than it. Now the next picture is asked for only after a rest: at least four rounds, 8 ms and half the time the last one took. Found good on the radio the same day. Test: `Visual510D.test_slow_panel`.
+- EEPROM 0x2B2 (RAM 0x800032) is ours: 0xA0 + the picture, 0 to 4; anything else is the band scope, as after a factory reset.
+- 0xE16A is now colour + 20 x what is shown (`mods/c/visual.h`): 0 band scope, 1-4 pictures, 7 the activity view. MAIN and SUB must come from the same build.
+- The received sound (P21) is asked for only while a picture is open. With VOX on it is not, for a microphone is on that input: the picture then lies still, as while transmitting and with the squelch shut.
+- 0xFFEF4E33 (body) says which bar of the band scope a finger is on, 255 = none; two callers. With a picture there it is always none.
 
 ## Speed of the panel and the scope (found 2026-12-26)
 

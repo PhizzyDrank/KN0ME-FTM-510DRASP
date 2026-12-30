@@ -7,6 +7,8 @@ Unofficial firmware for the Yaesu FTM-510DRASP, and the emulator it is tested in
 ## What it adds
 
 - Every screen in one design at the display's full resolution, and a setup menu in plain words that explains each item
+- Ten looks for the whole screen, five dark and five light: STYLE, menu 3
+- Four live pictures of the received sound under the frequency: VISUALIZER, menu 9, shown with the SCOPE key
 - 36 frequency colors, one for each receiver; colors for the band scope and the light above the dial
 - Band scope that fills the screen at the first and last memory, and can run faster
 - The last four transmissions on a frequency: hold DISP

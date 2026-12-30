@@ -1,6 +1,7 @@
 /* Body (MAIN): sends our settings in bytes of the panel message that Yaesu leaves 0.  Two copies: the radio blinks by sending them in turn. */
 typedef unsigned char u8;
 #include "own.h"
+#include "visual.h"
 #define AT(a) (*(volatile u8 *)(a))
 extern void next(void);
 #ifdef COLOURS
@@ -44,7 +45,8 @@ void send(void)
 {
 #ifdef COLOURS
     int b = B_SELECTED;
-    AT(0x807093) = AT(0x807237) = colour(b); AT(0x807096) = AT(0x80723A) = colour(!b);
+    int k = style();                                 /* above the colours the look of the screen (mods/style.py), two bits in each */
+    AT(0x807093) = AT(0x807237) = colour(b) | (k & 3) << 6; AT(0x807096) = AT(0x80723A) = colour(!b) | (k >> 2) << 6;
 #endif
     AT(0x807094) = AT(0x807238) = flags() & 1;       /* 1: large names */
 #ifdef GLYPHS
@@ -53,7 +55,10 @@ void send(void)
 #ifdef SCOPES                                            /* the band scope's colour (mods/scopemenu.py): 1 BLUE, Yaesu's bars, then the others in their order */
     int c = scope_colour(); c = c == BLUE ? 1 : c < BLUE ? c + 2 : c + 1;
 #ifdef ACTIVITY
-    c |= (view() & 1) << 7;                          /* the activity view in the scope's place (mods/activity.py) */
+    if (view() & 1) c += PICTURE_STEP * PICTURE_VIEW;      /* the activity view in the scope's place (mods/activity.py) */
+#ifdef LEVEL
+    else c += PICTURE_STEP * visual();               /* or a picture of the sound (mods/visual.py) */
+#endif
 #endif
     AT(0x807095) = AT(0x807239) = c;
 #endif
@@ -62,10 +67,15 @@ void send(void)
 
 #ifdef LEVEL
 /* in the place of Yaesu's rule for bit 3 of the panel's sound switches (0x809E8B), which lays the received sound on the voice recorder's input (panel, P21).  His: the
-   recorder is on (bits 4 and 5 of 0x808845) and neither band transmits.  Ours: also while the leveler measures there (mods/level.py), unless VOX (0x809ECA) has a microphone on it */
+   recorder is on (bits 4 and 5 of 0x808845) and neither band transmits.  Ours: also while the leveler measures there (mods/level.py), and while a picture of the sound is open (mods/visual.py), unless VOX (0x809ECA) has a microphone on it */
+#ifdef ACTIVITY
+#define DRAWN (visual() && OWN_AT(0x809F0F) & 8 && !(view() & 1))
+#else
+#define DRAWN 0
+#endif
 void route(void)
 {
-    if (!sending() && (AT(0x808845) & 0x30 || (level_on() && !AT(0x809ECA)))) __asm__ volatile("bset #3, [%0].b" : : "r"(0x809E8B) : "memory");
+    if (!sending() && (AT(0x808845) & 0x30 || ((level_on() || DRAWN) && !AT(0x809ECA)))) __asm__ volatile("bset #3, [%0].b" : : "r"(0x809E8B) : "memory");
     else __asm__ volatile("bclr #3, [%0].b" : : "r"(0x809E8B) : "memory");
 }
 #endif

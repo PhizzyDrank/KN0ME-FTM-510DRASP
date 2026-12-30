@@ -162,14 +162,14 @@ def scopespeed(part):
     def bars(r):
         home = r.main.rf.freq(2); r.main.rf.set([dict(mhz=round(home + d * .025, 4), level=l, sound='tone') for d, l in ((-9, 4), (0, 9), (8, 6))]); r.run_ms(1500); return r.main.peek(0x8070CC, 61).hex()
     if part == 'menu':
-        r = start(named(0xA1)); see['first'] = speed(r); steps(r, 'h1 w1200 n3,1 w500'); walk = []
+        r = start(named(0xA1)); see['first'] = speed(r); steps(r, 'h1 w1200 n3,1 w500 n3,1 w500'); walk = []
         for _ in range(9):
             walk.append((*line(r), value(r)))
             if line(r) == (5, 0): break
             steps(r, 'n3,1 w500')
         see['down'] = [w[:2] for w in walk]; back = []
         for _ in range(4): steps(r, 'n3,-1 w500'); back.append(line(r))
-        see['up'] = back; steps(r, 'n3,1 w500 ' * 3); see['at'] = line(r), value(r); steps(r, 'k1 w500'); turns = []
+        see['up'] = back; steps(r, 'n3,1 w500 ' * 2); see['at'] = line(r), value(r); steps(r, 'k1 w500'); turns = []
         for d in (-1, 1, 1, 1, -1): steps(r, f'n3,{d} w400'); turns.append((value(r), speed(r)))
         see['turns'] = turns; r.sub.lcd.png and open(os.environ['SHOT'], 'wb').write(r.sub.lcd.png()) if os.environ.get('SHOT') else None
         view = peek(r, 0x809EDA) & 15; see['others stay'] = view, peek(r, 0x809EB7) & 7, peek(r, 0x809EC6) >> 4 & 3; steps(r, 'k9 w600 k9 w900'); r = start(r.cut()); see['after a cut'] = speed(r); see['faults'] = faults(r)
@@ -623,10 +623,10 @@ def activity(part):
         steps(r, 'k9 w900'); r.run_ms(500); steps(r, 'h9 w600') if now()[1] else None; steps(r, 'h6 w700 h9 w700'); see['not while a mode is chosen'] = now()       # as the scope key
     if part == 'menu':
         value = lambda: bytes(r.sub.peek(0x5BFBC + 204, 32)[::2]).split(b' ')[0].decode(); line = lambda: (peek(0x809ABA) + 1, peek(0x4804) != 0)
-        steps(r, 'h1 w1200' + ' n3,1 w500' * 8); see['line'] = line(), value(); steps(r, 'k1 w500 n3,1 w600'); see['on'] = value(), peek(0x809F0F) >> 3 & 1; steps(r, 'k9 w500 n3,1 w500'); see['next'] = line(); steps(r, 'n3,-1 w500 n3,-1 w500'); see['before'] = line(), value()
+        steps(r, 'h1 w1200' + ' n3,1 w500' * 10); see['line'] = line(), value(); steps(r, 'k1 w500 n3,1 w600'); see['on'] = value(), peek(0x809F0F) >> 3 & 1; steps(r, 'k9 w500 n3,1 w500'); see['next'] = line(); steps(r, 'n3,-1 w500 n3,-1 w500'); see['before'] = line(), value()
         steps(r, 'k9 w900'); see['left'] = now(); steps(r, 'h1 w1200 n3,1 w500'); see['again'] = line(), value(); steps(r, 'k1 w500 n3,1 w600'); see['off'] = value(); steps(r, 'k9 w500 k9 w900'); see['left again'] = now()
     if part == 'cuts':
-        steps(r, 'h9 w600'); r = start(r.cut()); see['kept'] = now(); steps(r, 'h9 w600'); see['back'] = now(); steps(r, 'h1 w1200' + ' n3,1 w400' * 8 + ' k1 w400 n3,1 w400'); see['in the menu'] = peek(0x809F0F) >> 3 & 1; r = start(r.cut()); r.run_ms(800); see['then'] = now()
+        steps(r, 'h9 w600'); r = start(r.cut()); see['kept'] = now(); steps(r, 'h9 w600'); see['back'] = now(); steps(r, 'h1 w1200' + ' n3,1 w400' * 10 + ' k1 w400 n3,1 w400'); see['in the menu'] = peek(0x809F0F) >> 3 & 1; r = start(r.cut()); r.run_ms(800); see['then'] = now()
     if part == 'names':                                  # the sign of the call before stays in Yaesu's memory: it must not go to the FM signal behind it
         steps(r, 'k6 w900 h9 w600'); see['empty'] = rows(); air(2500, 5, 'K7ABC'); see['heard'] = who(); air(1800, 0); air(2500, 9); air(1800, 0); air(2500, 3, 'K7ABC'); air(2500, 7, 'W1TST'); air(1800, 0); x = rows(); see['list'] = [a[:2] for a in x]; see['strength'] = [a[2][0] for a in x]
     if part == 'gaps':
@@ -848,11 +848,11 @@ class Radio510D(unittest.TestCase):
         k, t, a, b, back, time, before, pages, other = (self.plainmenu[n] for n in PLAINMENU); no = (0, 0, 0)
         for item in (3, 4, 21, 47): self.assertEqual(k[item], ((item, False, 2), (item, True, 2), (item, True, 3), True, (item + (item != 4), False, 2), (item, True, 2), (item, False, 2)))      # behind 4 comes a second line of ours, SCOPE SPEED: ScopeSpeed510D
         self.assertEqual((k['own'], k['after a cut'], k['line after a cut'], k['faults']), ([0x81, 0xA0, 0xA1, 0xA3], 0xA3, False, no))
-        self.assertEqual(t, {'lines': [(21, True), (21, False), (21, False), (22, False), (21, True)], 'explanation is no key': True, 'bounce': ((139, 128), (139, 129)), 'faults': no}); self.assertEqual(a, b)
+        self.assertEqual(t, {'lines': [(21, True), (21, False), (21, False), (22, False), (21, True)], 'explanation is no key': True, 'bounce': ((140, 128), (140, 129)), 'faults': no}); self.assertEqual(a, b)
         self.assertEqual((back['bad'], back['choice'], back['faults'], back['again'] > 25), ([], True, no, True)); self.assertLess(max(time), max(before) + 60)
         sub, main = ((ROOT / f'firmware/{n}.bin').read_bytes() for n in ('sub', 'main')); release.kept(sub, looks.runs(release.PLAIN)); looks.apply(main, looks.main_runs(release.PLAIN), release.MAIN)
         with self.assertRaises(ValueError): looks.main_runs(',' * 20 + '1')
-        words = menuwords.table(); self.assertEqual(len(words), 128 + 15)
+        words = menuwords.table(); self.assertEqual(len(words), 128 + 17)
         self.assertEqual(([c for c, _ in pages['rows']], pages['sent'], pages['last row'][:2], pages['faults']), ([0, 1, 2, 3, 2, 1, 0], [True] * 7, (3, True), no)); self.assertEqual(len({l for _, l in pages['rows']}), 4)
         self.assertEqual((len(set(pages['choices'])), pages['stored']), (4, other['stored'])); self.assertTrue(pages['stored'][1])
 
@@ -906,7 +906,7 @@ class ScopeSpeed510D(unittest.TestCase):
         with ProcessPoolExecutor(5) as ex: cls.see = dict(zip(SPEED_PARTS, ex.map(scopespeed, SPEED_PARTS)))
 
     def test_menu(self):
-        m = self.see['menu']; self.assertEqual((m['first'], m['down'], m['up']), (0, [(3, 0), (3, 1), (4, 0), (4, 1), (4, 2), (5, 0)], [(4, 2), (4, 1), (4, 0), (3, 1)]))
+        m = self.see['menu']; self.assertEqual((m['first'], m['down'], m['up']), (0, [(3, 0), (3, 1), (4, 0), (4, 1), (4, 2), (4, 3), (5, 0)], [(4, 3), (4, 2), (4, 1), (4, 0)]))
         self.assertEqual((m['at'], m['turns']), (((4, 2), 'NORMAL'), [('NORMAL', 0), ('FAST', 1), ('FASTEST', 2), ('FASTEST', 2), ('FAST', 1)])); self.assertEqual((m['others stay'], m['after a cut']), ((0, 0, 2), 1))
 
     def test_touch(self): self.assertEqual(self.see['touch']['rows'], [(4, 0), (4, 1), (4, 2)])
@@ -998,9 +998,9 @@ def menulist(part):
         for _ in range(n): steps(r, 'n3,-1 w260'); look()
         out = {'bad': bad, 'from': begin, 'to': max(seen), 'back': place() == begin, 'shown': shown}
     else:
-        side = lambda: screen()[162:202, 230:320].copy(); turns = {'digits A': 1, 'digits B': 2, 'bars': 4}[part]; empty = []
-        for q in range(6):
-            if q in (0, 3, 5): empty.append(not (side()[:, 3:] > 0).any() or q == 0)
+        side = lambda: screen()[162:202, 230:320].copy(); turns = {'digits A': 2, 'digits B': 3, 'bars': 5}[part]; empty = []
+        for q in range(7):
+            if q in (0, 1, 4, 6): empty.append(not (side()[:, 3:] > 0).any() or q == 0)
             if q == turns: break
             steps(r, 'n3,1 w400')
         steps(r, 'k1 w500'); steps(r, 'n3,-1 w120 ' * (17 if part == 'bars' else 3) + 'w200'); got = [side()]
@@ -1065,7 +1065,7 @@ def light(part):
             back = kept()[F[n - 1]] == first; steps(r, 'n3,-1 w300 n3,-1 w300'); see['turns'][F[n - 1]] = got, back, kept()[F[n - 1]]; steps(r, 'k9 w400')
             if r.main.peek(0x809AB9, 1)[0] != 2: steps(r, 'h1 w900')
     if part == 'cuts':                                   # with nothing in the capacitors; a factory reset is in 'reset'
-        r = start(E); steps(r, 'h1 w900 ' + 'n3,1 w200 ' * 9 + 'k1 w400 n3,1 w300'); a = kept()['VFO']; r = start(r.cut(0)); see['dead at once'] = a, pins(), kept()['VFO']; steps(r, 'k12 w900'); r = start(r.cut()); see['then'] = pins(), kept()['VFO']
+        r = start(E); steps(r, 'h1 w900 ' + 'n3,1 w200 ' * 11 + 'k1 w400 n3,1 w300'); a = kept()['VFO']; r = start(r.cut(0)); see['dead at once'] = a, pins(), kept()['VFO']; steps(r, 'k12 w900'); r = start(r.cut()); see['then'] = pins(), kept()['VFO']
     if part == 'reset':
         r = start(ledmenu.stored(E, TEST)); a = pins(); steps(r, 'h1 w900 ' + 'n3,1 w30 ' * 150 + 'w500 n3,-1 w400 k1 w900 n3,1 w500 k1 w3000'); see['cleared'] = a, kept() == ledmenu.stored(bytes(1024)); r = start(r.cut()); r.run_ms(3000); see['then'] = pins(), kept() == ledmenu.stored(bytes(1024))      # as with Yaesu's: dark until it asks for a callsign
     if part == 'foreign':
@@ -1138,6 +1138,137 @@ class Light510D(unittest.TestCase):
             with self.subTest(c): l, r = x['left, right']; top, foot = x['rows']; self.assertTrue(x['logo']); self.assertLessEqual(abs(l - r), 6); self.assertGreaterEqual(min(l, r), 4); self.assertTrue(135 <= top < foot < 238, (top, foot)); self.assertGreaterEqual(foot - top, 24 if c == 'W' * 10 else 28)
         self.assertGreaterEqual(min(self.signs[c]['rows'][1] - self.signs[c]['rows'][0] for c in ('KN0ME', 'N0CALL')), 58)
     def test_no_faults(self): self.assertEqual({k: x['faults'] for k, x in (self.see | self.signs).items()}, dict.fromkeys((*LIGHT_PARTS, *SIGNS), (0, 0, 0)))
+
+
+STYLE_PAGES = 'w1', 'k4 w2500', 'k4 w700', 'k1 w900', 'n3,1 w400', 'k9 w700', 'h1 w1500', 'n3,1 w400', 'k1 w500', 'k1 w500', 'k9 w900', 'k12 w1500', 'h12 w1500', 'k9 w900', 'k13 w2000', 'k13 w900', 'h9 w1500', 'h9 w900'
+
+
+def styled(part):
+    """STYLE (mods/style.py).  part: a look's name, or what is tried"""
+    import ctypes, release, style, numpy as np
+    os.environ['FTM_LOOK'], os.environ['RXC_FAST'] = release.RADIO, '1'
+    from radio import Radio
+    from probe import steps
+    E = bytes(named(0xA1)); see = {}; kept = lambda r: style.stored(r.main_do('bytes(m.eeprom.mem)'))
+    def start(e): r = Radio(eeprom=e, cold=True); r.run_ms(9500); return r
+    shown = lambda r: np.frombuffer(bytes(r.sub.lcd.fb), '<u2').astype('u4'); painted = lambda r: np.frombuffer(r.sub.peek(0x704B000, 153600), '<u2').astype('u4')
+    page = lambda r: int(np.bincount(shown(r)[320 * 30:320 * 230]).argmax()); dark = lambda r: bool((shown(r) == painted(r)).all())
+    if part in style.NAMES:                              # what is shown depends only on what is painted: nothing left over from another page, look or half a copy
+        r = start(style.stored(E, part)); m, twice = {}, 0
+        for s in STYLE_PAGES:
+            steps(r, s)
+            for p in np.unique(painted(r) << 16 | shown(r)): c, v = int(p) >> 16, int(p) & 0xFFFF; twice += m.setdefault(c, v) != v
+        rgb = lambda v: ((v >> 11) / 31, (v >> 5 & 63) / 63, (v & 31) / 31); lum = lambda v: sum(k * (((x + .055) / 1.055) ** 2.4 if x > .04 else x / 12.92) for k, x in zip((.2126, .7152, .0722), rgb(v)))
+        con = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
+        see['colours'] = len(m) > 100, twice; see['same as painted'] = all(c == v for c, v in m.items()); see['light'] = lum(m[0]) > .5
+        see['letters'] = con(m[0xFFFF], m[0]) >= 7; see['chosen'] = con(m[0xFE00], m[0]) >= 4.5; see['second picture used'] = any(r.sub.peek(0x70C0000, 153600))
+    if part == 'menu':                                   # each turn changes the whole screen at once, round and round
+        r = start(E); steps(r, 'h1 w1200 n3,1 w300 k1 w400'); see['turns'], pages = [], []
+        for _ in range(10): steps(r, 'n3,1 w250'); see['turns'].append(style.NAMES[r.main.peek(0x800033, 1)[0] & 15]); pages.append(page(r))
+        see['DARK again'] = dark(r); steps(r, 'n3,-1 w250'); see['back'] = style.NAMES[r.main.peek(0x800033, 1)[0] & 15], page(r) == pages[8] != 0; see['five light'] = sum((p >> 5 & 63) > 45 for p in pages)
+    if part == 'cuts':                                   # with nothing in the capacitors: Yaesu's settings come back as they were; else it is kept
+        r = start(E); steps(r, 'h1 w1200 n3,1 w300 k1 w400' + ' n3,1 w250' * 6); r = start(r.cut(0)); see['dead at once'] = kept(r) in ('DARK', 'STRATA'), page(r) == 0 if kept(r) == 'DARK' else page(r) > 0
+        r = start(style.stored(E, 'DARK')); steps(r, 'h1 w1200 n3,1 w300 k1 w400' + ' n3,1 w250' * 6 + ' k9 w600 k9 w900'); a = page(r); r = start(r.cut()); see['then'] = kept(r), page(r) == a != 0
+    if part == 'foreign':
+        see['dark'] = []
+        for b in (0xFF, 0x00, 0xAA, 0xAF, 0x05): e = bytearray(E); e[style.EEPROM] = b; r = start(bytes(e)); see['dark'].append(dark(r))
+    if part == 'reset':
+        r = start(style.stored(E, 'STRATA')); a = page(r); steps(r, 'h1 w900 ' + 'n3,1 w30 ' * 150 + 'w500 n3,-1 w400 k1 w900 n3,1 w500 k1 w3000'); r = start(r.cut()); r.run_ms(3000); see['light, then dark'] = a != 0, dark(r), kept(r)
+    if part == 'sending':                                # red digits; painting them does not lose the look
+        r = start(style.stored(E, 'STRATA')); a = page(r); r.panel.key(15); r.run_ms(900); v = shown(r)[320 * 50:320 * 95]
+        see['red'] = int(((v >> 11 > 18) & ((v >> 5 & 63) < 12) & ((v & 31) < 6)).sum()) > 1500, page(r) == a; r.panel.key(15, False); r.run_ms(1500); see['after'] = page(r) == a
+    if part == 'start-up':                               # light from the first picture on, not black first
+        r = Radio(eeprom=style.stored(E, 'STRATA'), cold=True); seen = []
+        for _ in range(60): r.run_ms(50); seen.append((page(r), int((shown(r) != 0).sum())))
+        pictures = [p for p, n in seen if n > 500]; see['pictures'] = len(pictures) > 5, set(pictures) == {pictures[-1]} != {0}
+    if part == 'small chip':                             # half of the external RAM, which then is there twice: DARK, as without it
+        r = Radio(eeprom=style.stored(E, 'STRATA'), cold=True); c = r.sub.cpu; half = c._bufs[[m[0] for m in c._maps].index(0x7000000)]
+        for i in range(8): c.lib.rxc_map(0x7000000 + 0x80000 * i, 0x80000, ctypes.addressof(half), 0)
+        r.run_ms(9500); see['dark'] = [dark(r)]
+        for s in ('k4 w2500', 'k4 w700', 'k1 w900', 'k9 w700', 'h1 w1500', 'k9 w900'): steps(r, s); see['dark'].append(dark(r))
+    see['faults'] = r.resets, r.sub.cpu.undef()[0], r.main.cpu.undef()[0]; r.close(); return see
+
+
+STYLE_PARTS = 'menu', 'cuts', 'foreign', 'reset', 'sending', 'start-up', 'small chip'
+
+
+class Style510D(unittest.TestCase):
+    """The ten looks of the screen.  Alone: sh r.sh test_radio.py Style510D"""
+    @classmethod
+    def setUpClass(cls):
+        import style; cls.names = style.NAMES; jobs = (*STYLE_PARTS, *style.NAMES)
+        with ProcessPoolExecutor(5) as ex: cls.see = dict(zip(jobs, ex.map(styled, jobs)))
+    def test_looks(self):
+        for i, n in enumerate(self.names):
+            with self.subTest(n): x = self.see[n]; self.assertEqual((x['colours'], x['same as painted'], x['light'], x['letters'], x['chosen'], x['second picture used']), ((True, 0), i == 0, i > 4, True, True, i > 0))
+    def test_menu(self): m = self.see['menu']; self.assertEqual((m['turns'], m['back'], m['DARK again'], m['five light']), (self.names[1:] + ['DARK'], ('DRIFT', True), True, 5))
+    def test_supply_cuts(self): c = self.see['cuts']; self.assertEqual((c['dead at once'], c['then']), ((True, True), ('STRATA', True)))
+    def test_dark_unless_chosen(self): self.assertEqual((self.see['foreign']['dark'], self.see['reset']['light, then dark'], self.see['small chip']['dark']), ([True] * 5, (True, True, 'DARK'), [True] * 7))
+    def test_sending(self): self.assertEqual((self.see['sending']['red'], self.see['sending']['after']), ((True, True), True))
+    def test_start_up(self): self.assertEqual(self.see['start-up']['pictures'], (True, True))
+    def test_no_faults(self): self.assertEqual({k: x['faults'] for k, x in self.see.items()}, dict.fromkeys(self.see, (0, 0, 0)))
+
+
+def visualized(part):
+    """VISUALIZER (mods/visual.py).  part: a picture's name, or what is tried"""
+    import release, visual, numpy as np
+    os.environ['FTM_LOOK'], os.environ['RXC_FAST'] = release.RADIO, '1'
+    from radio import Radio
+    from probe import steps
+    E = bytes(named(0xA1)); see = {}; kept = lambda r: visual.stored(r.main_do('bytes(m.eeprom.mem)'))
+    def start(e): r = Radio(eeprom=e, cold=True); r.run_ms(9500); return r
+    def air(r, sound): r.main.rf.set([dict(mhz=round(r.main.rf.freq(2), 4), level=8, sound=sound)] if sound else []); r.run_ms(1500)
+    lower = lambda r: np.frombuffer(bytes(r.sub.lcd.fb), '<u2').reshape(240, 320)[150:].copy(); wire = lambda r: r.sub.peek(0xE16A, 1)[0] // 20; lit = lambda a: (a >> 5 & 63).astype(int)
+    if part in visual.NAMES[1:]:                         # 1 kHz stands where it belongs; nothing moves without sound, on the air or under the menu
+        r = start(visual.stored(E, part)); steps(r, 'k4 w1200'); air(r, None); still = lower(r); r.run_ms(300); see['still'] = (lower(r) == still).all(); air(r, 'tone'); a = lower(r); v = lit(a); high = np.where((v > 12).any(0), 91 - np.argmax(v > 12, 0), 0)
+        if part in ('BARS', 'LINE', 'MIRROR'): see['at'] = 80 <= np.argmax(high[8:312]) + 8 <= 100
+        if part == 'WAVE': m = np.array([np.argmax(v[4:, x]) for x in range(8, 312)]) > 41; see['at'] = 36 <= int((m[1:] != m[:-1]).sum()) <= 40      # 19 ms of it: 38 times through the middle
+        air(r, 'voice'); n = [lower(r)]
+        for _ in range(8): r.run_ms(150); n.append(lower(r))
+        see['moves'] = len({x.tobytes() for x in n}) > 5; drawn = [0]; old = r.sub.lcd.fb; was = b''
+        for _ in range(100): r.run_ms(10); b = lower(r).tobytes(); drawn[0] += b != was; was = b
+        see['a second'] = drawn[0]
+        r.panel.key(15); r.run_ms(1200); b = lower(r); see['sending'] = (b == still).all(); r.panel.key(15, False); r.run_ms(2500)
+        f = r.main.rf.freq(1), r.main.rf.freq(2), r.main.peek(0x809A9B, 1)[0]; steps(r, 't60,200 w900 t250,190 w900 t160,225 w900'); see['finger'] = (r.main.rf.freq(2), r.main.peek(0x809A9B, 1)[0]) == f[1:]
+        r = start(r.cut()); see['after a cut'] = kept(r), wire(r)
+    if part == 'menu':
+        r = start(E); steps(r, 'h1 w1200' + ' n3,1 w400' * 7 + ' k1 w400'); side = lambda: np.frombuffer(bytes(r.sub.lcd.fb), '<u2').reshape(240, 320)[162:203, 230:].tobytes(); see['turns'], samples = [], [side()]
+        for _ in range(5): steps(r, 'n3,1 w400'); see['turns'].append((visual.NAMES[r.main.peek(0x800032, 1)[0] & 15], wire(r))); samples.append(side())
+        see['samples'] = len(set(samples[:5])), samples[5] == samples[0]; steps(r, 'n3,-1 w400'); see['back'] = kept(r); steps(r, 'k9 w600 k9 w900 k4 w1200'); air(r, 'voice'); a = lower(r); r.run_ms(150); see['shown'] = wire(r) == 4 and bool((lower(r) != a).any())
+    if part == 'cuts': r = start(E); steps(r, 'h1 w1200' + ' n3,1 w400' * 7 + ' k1 w400 n3,1 w400'); r = start(r.cut(0)); see['dead at once'] = kept(r) in ('BAND SCOPE', 'BARS')
+    if part == 'foreign': see['scope'] = []; [see['scope'].append(wire(r := start(bytes(e)))) for b in (0xFF, 0x00, 0xA5, 0xAF, 0x03) for e in [bytearray(E)] if e.__setitem__(visual.EEPROM, b) is None]
+    if part == 'reset': r = start(visual.stored(E, 'WAVE')); a = wire(r); steps(r, 'h1 w900 ' + 'n3,1 w30 ' * 150 + 'w500 n3,-1 w400 k1 w900 n3,1 w500 k1 w3000'); r = start(r.cut()); r.run_ms(3000); see['then'] = a, kept(r)
+    if part.startswith('slow'):                          # a panel that needs 60 ms for each picture (a real radio, 2026-12-29: the page stood still): its own clock, the count of samples, runs ahead at every copy
+        r = start(visual.stored(E, part[5:])); steps(r, 'k4 w1200'); air(r, None); x = r.sub.exdma; begin = x._start; n = [0]; page = lambda: np.frombuffer(bytes(r.sub.lcd.fb), '<u2').reshape(240, 320)[45:100].copy()
+        def late(): n[0] += 1; r.sub.poke(0x78004, (int.from_bytes(bytes(r.sub.peek(0x78004, 4)), 'little') + 960 & 0xFFFFFFFF).to_bytes(4, 'little')); begin()
+        x._start = late; r.run_ms(500); see['follows'] = []
+        for turn in ('n0,1', 'n0,1', 'n0,-1'): a = page(); r.run_ms(300); still = (page() == a).all(); steps(r, turn + ' w300'); see['follows'].append(bool(still and (page() != a).any()))
+        m = n[0]; r.run_ms(1000); see['pictures'] = n[0] - m > 5
+    if part == 'others':                                 # the activity view goes before it, and leaves it as it was; without a picture the sound is not asked for; the band scope is as ever
+        r = start(visual.stored(E, 'BARS')); asked = lambda: r.sub.peek(0xE191, 1)[0] >> 3 & 1; see['closed'] = asked(); steps(r, 'k4 w1200'); air(r, 'voice'); see['open'] = asked(), wire(r); steps(r, 'h9 w1200'); see['activity'] = asked(), wire(r)
+        steps(r, 'h9 w1500'); see['again'] = asked(), wire(r); steps(r, 'k12 w1500'); see['memories'] = asked(), wire(r), int((lower(r)[84:88] == 0xFFFF).sum()) > 500; steps(r, 'k12 w900 k4 w900'); see['closed again'] = asked()
+        r.close(); r = start(E); steps(r, 'k4 w1500'); f = r.main.peek(0x809A9B, 1)[0]; steps(r, 't100,200 w1500'); see['a bar can be touched'] = f, r.main.peek(0x809A9B, 1)[0]
+    see['faults'] = r.resets, r.sub.cpu.undef()[0], r.main.cpu.undef()[0]; r.close(); return see
+
+
+VISUAL_PARTS = 'menu', 'cuts', 'foreign', 'reset', 'others', 'slow BARS', 'slow LINE', 'slow MIRROR', 'slow WAVE'
+
+
+class Visual510D(unittest.TestCase):
+    """The pictures of the sound.  Alone: sh r.sh test_radio.py Visual510D"""
+    @classmethod
+    def setUpClass(cls):
+        import visual; cls.names = visual.NAMES; jobs = (*visual.NAMES[1:], *VISUAL_PARTS)
+        with ProcessPoolExecutor(5) as ex: cls.see = dict(zip(jobs, ex.map(visualized, jobs)))
+    def test_pictures(self):
+        for i, n in enumerate(self.names[1:]):
+            with self.subTest(n): x = self.see[n]; self.assertEqual({k: x[k] for k in ('still', 'at', 'moves', 'sending', 'finger', 'after a cut')}, {'still': True, 'at': True, 'moves': True, 'sending': True, 'finger': True, 'after a cut': (n, i + 1)}); self.assertGreater(x['a second'], 25)
+    def test_menu(self): m = self.see['menu']; self.assertEqual((m['turns'], m['samples'], m['back'], m['shown']), ([(n, i) for i, n in enumerate(self.names)][1:] + [('BAND SCOPE', 0)], (5, True), 'WAVE', True))
+    def test_band_scope_unless_chosen(self): self.assertEqual((self.see['cuts']['dead at once'], self.see['foreign']['scope'], self.see['reset']['then']), (True, [0] * 5, (4, 'BAND SCOPE')))
+    def test_slow_panel(self): self.assertEqual({k: (x['follows'], x['pictures']) for k, x in self.see.items() if k.startswith('slow')}, {'slow ' + n: ([True] * 3, True) for n in self.names[1:]})
+    def test_others(self):
+        x = self.see['others']; self.assertEqual({k: x[k] for k in x if k != 'faults'}, {'closed': 0, 'open': (1, 1), 'activity': (0, 7), 'again': (1, 1), 'memories': (1, 1, True), 'closed again': 0, 'a bar can be touched': (7, 8)})
+    def test_no_faults(self): self.assertEqual({k: x['faults'] for k, x in self.see.items()}, dict.fromkeys(self.see, (0, 0, 0)))
 
 
 def held_call(kind):

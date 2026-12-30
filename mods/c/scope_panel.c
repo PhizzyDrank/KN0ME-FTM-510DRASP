@@ -1,7 +1,8 @@
 /* Panel (SUB): the band scope's bars in the colours chosen in the menu (mods/scopemenu.py).  Yaesu draws each as a picture one point wide, one picture for each height; the ones that mark
    the channel in use are yellow and stay his.  A shade belongs to a height above the foot. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned u32;
-#define COLOUR (*(volatile u8 *)0xE16A)                  /* from the body: 0 Yaesu's, else the colour + 1 */
+#include "visual.h"
+#define COLOUR SCOPE_SHADE                               /* from the body: 0 Yaesu's, else the colour + 1 */
 #define TARGET (*(u16 *volatile *)0x5BFB8)               /* the picture being built, 320x240, while a painter runs */
 struct picture { u16 w, h; const void *points; u8 format, spare[3]; };
 extern const u16 shades[][TALL + 1];                     /* by height, weak to strong */

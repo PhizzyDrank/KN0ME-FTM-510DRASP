@@ -2,6 +2,7 @@
    The body still sends four lines, the chosen one and the value.  Some of its items hold settings of ours too, up to seven; each gets a line of its own here, behind its parent.  The body says
    that it is on such a line with its number, 1 to 7, as a character at the value's end, and learns from the height of a touch which one was meant (mods/c/lines_body.c). */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned u32;
+#include "visual.h"
 struct line { u8 tens, units, flags, spare; u16 text[16]; };      /* flags, bit 6: not shown; Yaesu leaves the words of the group before in it */
 struct value { u8 flags, length; u16 text[16]; };        /* flags, bit 1: being changed; bit 5: it opens a page */
 #define PAGE ((volatile u8 *)0x5BFBC)                    /* the painter's copy of the body's message */
@@ -90,7 +91,13 @@ static int glyph(void) { int g = VALUE->text[14] - 0xE000; return which() && g >
 static int colour(void) { int c = VALUE->text[14] - 0xE100; return KIND != 19 && c >= 0 && c < 64 ? c + 1 : 0; }
 /* the light above the dial (mods/ledmenu.py): its colour's number from U+E200 up, a bit each for green, blue and red */
 static int led(void) { int c = VALUE->text[14] - 0xE200; return which() && c > 0 && c < 8 ? c : 0; }
-static u32 now(void) { return (u32)words(0) ^ (u32)(glyph() + colour() + led()) << 23 ^ (u32)which() << 29; }
+#ifdef SAMPLE_AT
+/* VISUALIZER (mods/visual.py): the picture's number from U+E300 up, + 1 */
+static int seen(void) { int c = VALUE->text[14] - 0xE300; return which() && c >= 0 && c < 8 ? c + 1 : 0; }
+#else
+#define seen() 0
+#endif
+static u32 now(void) { return (u32)words(0) ^ (u32)(glyph() + colour() + led() + seen()) << 23 ^ (u32)which() << 29; }
 
 static int small(int x, int y, int c)                    /* returns the step */
 {
@@ -162,6 +169,10 @@ static void explain(void)
 #endif
 #ifdef SCOPE_BLUE
     if (colour() && number(CHOSEN & 3) == SCOPE_ITEM) bars(colour() - 1);
+#ifdef SAMPLE_AT
+    int v = seen(), c = SCOPE_SHADE;
+    if (v == 1) bars(c < 2 ? SCOPE_BLUE : c - 2 + (c - 2 >= SCOPE_BLUE)); else if (v) (*(void (**)(int))SAMPLE_AT)(v - 1);
+#endif
 #endif
 }
 
