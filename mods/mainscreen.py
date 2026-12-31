@@ -115,13 +115,13 @@ def data(rom):
     return out, place
 
 
-def sub_runs(rom, colours, menu, names):
-    """rom: with our other changes in it.  colours: mods/freqmenu.py is there; menu: mods/glyphmenu.py is; names: mods/bigname.py is."""
+def sub_runs(rom, colours, menu, names, white=None):
+    """rom: with our other changes in it.  colours: mods/freqmenu.py is there; menu: mods/glyphmenu.py is; names: mods/bigname.py is; white: as for mods/shapes.py."""
     import cc, freqmenu, glyphmenu, shapes as shapes_
     _, at = words(); own = (Path(__file__).resolve().parents[1] / 'firmware/sub.bin').read_bytes(); peek = lambda a, n: rom[a - SUB:a - SUB + n]; fonts = SIZES; out, place = data(rom)
     names = {k: v for k, v in place.items() if k not in {f'{f}{i}' for f in SIZES for i in (0, 1)}}
     defs = {f'W_{k}': v for k, v in at.items()} | {'HAS_COLOURS': int(bool(colours)), 'HAS_NAMES': int(bool(names)), 'GLYPHS': len(glyphmenu.CHOICES) if menu else 0}
-    code, s = cc.build('mainscreen_panel', CODE[0], False, names | {'text_code': 0xFFC0190B, 'ctcss': 0xFFC01A5B, 'dcs': 0xFFC01B55, 'stops': freqmenu.STOPS, 'colours': freqmenu.STOPS - 1, **({'arts': shapes_.place()[1]} if menu else {'arts': 0}),
+    code, s = cc.build('mainscreen_panel', CODE[0], False, names | {'text_code': 0xFFC0190B, 'ctcss': 0xFFC01A5B, 'dcs': 0xFFC01B55, 'stops': freqmenu.STOPS, 'colours': freqmenu.STOPS - 1, **({'arts': shapes_.place()[1], 'lined': shapes_.build(white)[1]['lined']} if menu else {'arts': 0, 'lined': 0}),
                                                                     'open': 0xFFF4EA17, 'flush': 0xFFF4F0D6, 'tiles': 0xFFF4AF90, 'band': 0xFFF4B0E1, 'big_digits': 0xFFF55AC8}, defs)
     assert CODE[0] + len(code) <= CODE[1], len(code); out.append((CODE[0], peek(CODE[0], len(code)), code))
     for a, old, d in out: room.check(own, a, len(d)); assert old == own[a - SUB:a - SUB + len(d)], hex(a)     # and nothing else of ours is there

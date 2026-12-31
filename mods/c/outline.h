@@ -15,13 +15,14 @@ static const unsigned char *outline_step(const unsigned char *s, int *v)
 }
 
 /* sx, sy: 65536 = one point for a step of the shape's numbers; dx, dy: moved by, 1/64 points; w (up to 320), h: the box.  row() gets each row from the top: 0-64 for each of w points */
-static __attribute__((optimize("O2"))) void outline(const unsigned char *s, int sx, int sy, int dx, int dy, int w, int h, void (*row)(void *own, int y, const unsigned char *cover), void *own)
+/* outer: without the holes, which run the other way round (mods/outline.py, trace) */
+static __attribute__((optimize("O2"))) void outline_of(int outer, const unsigned char *s, int sx, int sy, int dx, int dy, int w, int h, void (*row)(void *own, int y, const unsigned char *cover), void *own)
 {
     struct outline_work *o = (struct outline_work *)OUTLINE_RAM; int n = 0;
 #define OUTLINE_X(v) ((((v) * sx + 512) >> 10) + dx)
 #define OUTLINE_Y(v) ((((v) * sy + 512) >> 10) + dy)
     for (int parts = *s++; parts--; ) {
-        int pieces = *s++, x, y, ax, ay, x0, y0; const unsigned char *bits = s;
+        int pieces = *s++, x, y, ax, ay, x0, y0, first = n, area = 0; const unsigned char *bits = s;
         s += (pieces + 7) >> 3; x = (short)(s[0] | s[1] << 8); y = (short)(s[2] | s[3] << 8); s += 4;
         x0 = ax = OUTLINE_X(x); y0 = ay = OUTLINE_Y(y);
         for (int i = 0; i < pieces; i++) {
@@ -41,8 +42,9 @@ static __attribute__((optimize("O2"))) void outline(const unsigned char *s, int 
                 if (py != qy && n < OUTLINE_EDGES) { o->e[n].x0 = px; o->e[n].y0 = py; o->e[n].x1 = qx; o->e[n].y1 = qy; n++; }
                 px = qx; py = qy;
             }
-            ax = bx; ay = by;
+            area += ((ax - x0) >> 2) * ((by - y0) >> 2) - ((bx - x0) >> 2) * ((ay - y0) >> 2); ax = bx; ay = by;
         }
+        if (outer && area < 0) n = first;
     }
     for (int y = 0; y < h; y++) {
         int top = 64 * y, *sum = o->sum; unsigned char *cover = (unsigned char *)sum;
@@ -69,3 +71,4 @@ static __attribute__((optimize("O2"))) void outline(const unsigned char *s, int 
         row(own, y, cover);
     }
 }
+#define outline(...) outline_of(0, __VA_ARGS__)

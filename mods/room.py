@@ -19,7 +19,7 @@ SCREEN_CODE = 0xFFE5CF98, 0xFFE5EEBE                      # and its code
 HELP_CODE = 0xFFCD3347, 0xFFCD3F0F                       # the setup menu's three lines and explanations (mods/helptext.py), and their letters and words
 HELP = (0xFFCCBFFC, 0xFFCCCBD8), (0xFFC84C49, 0xFFC8571F), (0xFFDFA8F0, 0xFFDFB214), (0xFFCB60E1, 0xFFCB6C00), (0xFFC43228, 0xFFC43BF4), (0xFFDF84CF, 0xFFDF8CDB), (0xFFCFEE16, 0xFFCFF4A3),\
     (0xFFC411A6, 0xFFC41711), (0xFFC4415F, 0xFFC446CA), (0xFFC55DFC, 0xFFC56367), (0xFFC74DA4, 0xFFC7530F), (0xFFC7F997, 0xFFC7FF02), (0xFFC95AE5, 0xFFC96050)
-STYLE = (0xFFC8EE89, 0xFFC8F3F4), (0xFFC91F4C, 0xFFC924B7)      # the looks of the screen (mods/style.py)
+STYLE = (0xFFC8EE89, 0xFFC8F3F4), (0xFFC91F4C, 0xFFC924B7), (0xFFCA0646, 0xFFCA0BB1), (0xFFCBA90B, 0xFFCBADA0)      # the looks of the screen (mods/style.py)
 VISUAL = 0xFFC99BE9, 0xFFC9A154                           # a table for the pictures of the sound (mods/visual.py)
 PAGE_CODE = 0xFFECE274, 0xFFECE97C                       # and of the pages behind its items (mods/c/page_panel.c)
 ACTIVITY = 0xFFCA5836, 0xFFCA5DA1                         # the activity view (mods/activity.py)

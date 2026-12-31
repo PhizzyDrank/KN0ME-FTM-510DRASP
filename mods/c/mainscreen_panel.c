@@ -195,12 +195,15 @@ static void keys(int r, int up, int y, int end)
     if (k & 4) word(&l, W_X);
 }
 
+extern void lined(const u8 *, int, int, int, u16 *, int, int, unsigned, void (*)(void *, int, const u8 *), void *);      /* mods/c/glyph_panel.c: on a light look */
 /* the glyph, 38 rows high */
 static int art(int g, int x, int y, unsigned c)
 {
     const struct art *a = arts + g - 1; int w = 2 * a->wide;
     if (w > 108) return x;
-    struct place p = {SCREEN + 320 * y + x, w, 0, 38, c}; outline(a->shape, 4096, 4096, 0, 0, w, 38, fall, &p);
+    struct place p = {SCREEN + 320 * y + x, w, 0, 38, c};
+    if (LIGHT) { p.to -= 321; p.w += 2; p.rows = 40; lined(a->shape, 4096, 4096, 1, p.to, p.w, 40, 0, fall, &p); return x + w; }
+    outline(a->shape, 4096, 4096, 0, 0, w, 38, fall, &p);
     return x + w;
 }
 
@@ -304,7 +307,8 @@ void strip(void)                                         /* on every page that h
     fill(0, 0, 320, 22, BAR);
     if (g && g < GLYPHS) {
         const struct art *a = arts + g - 1; struct place p = {SCREEN + 320 + 6, a->wide, 0, 19, INK};
-        outline(a->shape, 2048, 2048, 0, 0, a->wide, 19, fall, &p);
+        if (LIGHT) { p.to -= 321; p.w += 2; lined(a->shape, 2048, 2048, 1, p.to, p.w, 21, BAR, fall, &p); }
+        else outline(a->shape, 2048, 2048, 0, 0, a->wide, 19, fall, &p);
         x += a->wide + 8;
     }
     for (int i = 0; i < 8; i++) { int q = text_code[B[116 + i]]; if (q > ' ' && q < 127) s[n++] = q; else if (n) s[n++] = ' '; }

@@ -1,6 +1,7 @@
 """STYLE: the whole screen in ten looks, five dark and five light, after the FTX-1's setting of the same name.  A line of our own in the setup menu, behind BRIGHTNESS.
 
 A look is colours only.  Everything is still painted in DARK's; the panel turns them into the look's when it copies rows to the display (mods/c/style_panel.c), so no page can be forgotten.
+The soft edges of letters and glyphs are mixed anew from the two colours beside them.
 DARK is the factory's choice and is not touched at all.  Greys go through ten steps, from the page to the letters; colours keep their hue, and on a light page they are made dark enough to be
 read (4.5:1); the yellow of what is chosen becomes a deep colour there, its black letters pale ones."""
 import cc, ledmenu, room
@@ -33,7 +34,7 @@ LOOKS = {'BLACKICE': look((4, 7, 11), (12, 20, 30), (18, 30, 43), (34, 51, 68), 
          'CERAMIC': look((226, 234, 241), (254, 254, 254), (248, 251, 253), (178, 192, 205), (136, 156, 176), (98, 114, 130), (36, 52, 70), (20, 36, 54), (0, 88, 160)),
          'DRIFT': look((222, 223, 222), (252, 252, 252), (246, 247, 248), (180, 183, 188), (140, 144, 151), (103, 108, 115), (56, 61, 68), (24, 27, 32), (60, 66, 76))}
 NAMES = ['DARK', *LOOKS]
-CODE, TABLES = 0xFFC8EE90, 0xFFC91F4C                     # panel: pictures that nothing shows (mods/room.py)
+CODE, TABLES, COLOUR = 0xFFC8EE90, 0xFFC91F4C, 0xFFCA0648; EDGE = 0xFFCBA910      # panel: pictures that nothing shows (mods/room.py)
 COPY_AT = 0xFFF4E9F1                                     # and where Yaesu starts a copy to the display: mov.l #0x5BF94, r1; bsr.w start
 ITEM, LABELS, BODY, END, SHOW = 2, 0xFFF7A600, 0xFFF7A800, 0xFFF7AA00, 0xFFED8830
 EEPROM = 0x2B3
@@ -54,10 +55,12 @@ def main_runs(rom):
 
 def sub_runs(rom):
     at = lambda a, n: rom[a - SUB:a - SUB + n]; table = bytes(LEVELS) + b''.join(bytes(v for c in k for v in snap(c)) for k in LOOKS.values()); assert all(len(k) == len(LEVELS) + 16 for k in LOOKS.values())
-    code, s = cc.build('style_panel', CODE, False, {'start': 0xFFF51049, 'levels': TABLES, 'looks': TABLES + len(LEVELS)}, {'STOPS': len(LEVELS), 'LOOKS': len(LOOKS)})
-    for a, n in ((CODE, len(code)), (TABLES, len(table))): room.check(rom, a, n)
+    colour, c = cc.build('style_colour', COLOUR, False, {'levels': TABLES, 'looks': TABLES + len(LEVELS)}, {'STOPS': len(LEVELS)})
+    edge, e = cc.build('style_edge', EDGE, False, {'new': c['new']})
+    code, s = cc.build('style_panel', CODE, False, {'start': 0xFFF51049, 'turned': c['turned'], 'new': c['new'], 'room': c['room'], 'pictures': c['pictures'], 'plain': c['plain'], 'edge': e['edge'], 'fetch': e['fetch']}, {'LOOKS': len(LOOKS)})
+    for (a, n), (first, last) in zip(((CODE, len(code)), (TABLES, len(table)), (COLOUR, len(colour)), (EDGE, len(edge))), room.STYLE): room.check(rom, a, n); assert first <= a and a + n - 1 <= last, (hex(a), n)
     assert at(COPY_AT, 9) == bytes.fromhex('fb1294bf050039') + (0xFFF51049 - COPY_AT - 6 & 0xFFFF).to_bytes(2, 'little'), at(COPY_AT, 9).hex()
-    return [(CODE, at(CODE, len(code)), code), (TABLES, at(TABLES, len(table)), table), (COPY_AT, at(COPY_AT, 9), b'\x05' + (s['show'] - COPY_AT & 0xFFFFFF).to_bytes(3, 'little') + b'\x03' * 5)]
+    return [(CODE, at(CODE, len(code)), code), (COLOUR, at(COLOUR, len(colour)), colour), (EDGE, at(EDGE, len(edge)), edge), (TABLES, at(TABLES, len(table)), table), (COPY_AT, at(COPY_AT, 9), b'\x05' + (s['show'] - COPY_AT & 0xFFFFFF).to_bytes(3, 'little') + b'\x03' * 5)]
 
 
 if __name__ == '__main__':

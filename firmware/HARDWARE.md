@@ -111,7 +111,13 @@ Not possible from here: anything inside the voice chip.
   512 KB, so 1 MB); the panel tries it out before it uses it, and stays DARK if it is not there.
 - EEPROM 0x2B3 (RAM 0x800033) is ours: 0xA0 + the look, 0 to 9; anything else is DARK. The panel gets it in the upper two bits of 0xE168 (the look's lower two) and of 0xE16B. The byte behind those, 0xE16C
   (body 0x807097), is not free: it is the number of the pop-up.
-- Panel RAM 0x7BF00 (the look on the display) and 0x7C000-0x7CFFF (colours already worked out) are ours.
+- A look is worked out by colour alone, except at soft edges (`mods/c/style_edge.c`, 2026-12-30): by its colour alone the half-bright point beside a letter came out lighter than a light page, or as dark as the
+  letter, and the fine lines of a glyph ran full (seen on a real radio). Such a point is mixed anew from what its two sides become. Not in the pictures of the sound, which are redrawn all the time.
+  A step in the setup menu takes about 50 ms longer with it (200 instead of 150, emulator); DARK is as before.
+- On the light looks a glyph is a light drawing with a dark line round it (`lined()` in `mods/c/glyph_panel.c`), decided 2026-12-30: turned as the letters are, it was its own negative, a dark face with light
+  eyes. It is painted when the page is, by the look of that moment; the menu covers the page, so leaving the menu after a change of STYLE paints it anew. The parts' direction in `mods/glyph_outlines.py`
+  tells the outer lines from the holes.
+- Panel RAM 0x7BF00 (the look on the display), 0x7C000-0x7C7FF (colours already worked out), 0x7C800-0x7CE3F and 0x7D000-0x7DC7F (five rows of the picture) are ours.
 
 ## Pictures of the sound under the frequency, VISUALIZER (2026-12-29; emulator, and found good on a radio)
 
@@ -147,7 +153,9 @@ Not possible from here: anything inside the voice chip.
 
 - 142 of Yaesu's 2,424 pictures are never shown: the address of their header stands nowhere in the file, and the program never works one out from another. `mods/room.py` lists them and who uses
   which: about 35 KB are left (2026-12-27; `python3 mods/room.py` counts them). His file names all of it, so every update writes it. With noise in all of them the 97 known screens (227 pictures) looked the same.
-- RAM 0x7B800-0x7FFFF of the panel stayed untouched on every screen tried and no code names it. `mods/c/outline.h` uses 0x7E000-0x7FFFF while it draws.
+- RAM 0x7B800-0x7FFFF of the panel stayed untouched by Yaesu on every screen tried and no code of his names it. It is NOT free: ours are level_panel.c 0x7B800, activity_panel.c 0x7B900, skin.c 0x7BE00,
+  STYLE 0x7BF00-0x7CE3F and 0x7D000-0x7DC7F, help_panel.c 0x7DFF0, and `mods/c/outline.h` 0x7E000-0x7FFFF while it draws. Search mods/c for the address before using one: overwritten, the setup menu
+  jumped by whole groups at single clicks (2026-12-30, never in a build.)
 - Renesas (R01AN2184, table 3.2 and the block list; RX64M/71M flash manual, "Prohibition of Additional Programming"): flash is emptied in blocks of 32 KB below 0xFFFF0000, and what has been written
   must be emptied before it is written again. That the panel is of the RX72M/72N kind is inferred, from its 4 MB of flash and the RAM at 0x800000; the RX64M, 71M and 66N have the same blocks.
 - So two parts of the gap are emptied by any update that works, because Yaesu's own bytes share their blocks: 0xFFF83A26-0xFFF87FFF and 0xFFFD0000-0xFFFD7F77. Open: 0xFFF88000-0xFFFCFFFF.

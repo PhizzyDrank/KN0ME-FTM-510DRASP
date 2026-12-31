@@ -1153,15 +1153,27 @@ def styled(part):
     def start(e): r = Radio(eeprom=e, cold=True); r.run_ms(9500); return r
     shown = lambda r: np.frombuffer(bytes(r.sub.lcd.fb), '<u2').astype('u4'); painted = lambda r: np.frombuffer(r.sub.peek(0x704B000, 153600), '<u2').astype('u4')
     page = lambda r: int(np.bincount(shown(r)[320 * 30:320 * 230]).argmax()); dark = lambda r: bool((shown(r) == painted(r)).all())
-    if part in style.NAMES:                              # what is shown depends only on what is painted: nothing left over from another page, look or half a copy
-        r = start(style.stored(E, part)); m, twice = {}, 0
+    square = lambda v: v.reshape(240, 320); weight = lambda a: ((a >> 11) * 2 + (a >> 5 & 63) + (a & 31) * 2).astype(int)
+    if part in style.NAMES:                              # a point like its neighbours has one colour for each painted one; a soft edge lies between its two sides, not lighter than the page or as dark as the letter
+        r = start(style.stored(E, part)); m, twice, edges, outside = {}, 0, 0, 0
         for s in STYLE_PAGES:
             steps(r, s)
-            for p in np.unique(painted(r) << 16 | shown(r)): c, v = int(p) >> 16, int(p) & 0xFFFF; twice += m.setdefault(c, v) != v
+            d, a = square(painted(r)), square(shown(r)); w = d[1:-1, 1:-1]; flat = (w == d[1:-1, :-2]) & (w == d[1:-1, 2:]) & (w == d[:-2, 1:-1]) & (w == d[2:, 1:-1])
+            for p in np.unique((w << 16 | a[1:-1, 1:-1])[flat]): c, v = int(p) >> 16, int(p) & 0xFFFF; twice += m.setdefault(c, v) != v
+            d, a = weight(d), weight(a); k, p, q = d[:, 1:-1], d[:, :-2], d[:, 2:]; e = ((p < k) != (q < k)) & (p != k) & (q != k) & (abs(p - q) >= 24) & (k > 7); edges += int(e.sum())
+            outside += int((e & ((a[:, 1:-1] < np.minimum(a[:, :-2], a[:, 2:]) - 6) | (a[:, 1:-1] > np.maximum(a[:, :-2], a[:, 2:]) + 6))).sum())
         rgb = lambda v: ((v >> 11) / 31, (v >> 5 & 63) / 63, (v & 31) / 31); lum = lambda v: sum(k * (((x + .055) / 1.055) ** 2.4 if x > .04 else x / 12.92) for k, x in zip((.2126, .7152, .0722), rgb(v)))
         con = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
-        see['colours'] = len(m) > 100, twice; see['same as painted'] = all(c == v for c, v in m.items()); see['light'] = lum(m[0]) > .5
+        see['colours'] = len(m) > 10, twice; see['edges'] = edges > 5000, outside < edges / 200; see['same as painted'] = all(c == v for c, v in m.items()); see['light'] = lum(m[0]) > .5
         see['letters'] = con(m[0xFFFF], m[0]) >= 7; see['chosen'] = con(m[0xFE00], m[0]) >= 4.5; see['second picture used'] = any(r.sub.peek(0x70C0000, 153600))
+    if part == 'left over':                              # after a copy of everything each point is as it was from the small copies before
+        r = start(style.stored(E, 'CERAMIC')); see['points'] = []
+        for s, more in (('n0,1 w500 n0,1 w500', 'n0,1 w500'), ('h1 w1500 n3,1 w300 n3,1 w400', 'n3,1 w500'), ('k9 w900 k9 w900 k12 w1500', 'n0,1 w500')):
+            steps(r, s); a, d = square(shown(r)), square(painted(r)); r.sub.poke(0x7BF00, bytes(4)); steps(r, more); b, new = square(shown(r)), square(painted(r)) != d; near = new.copy()
+            for i in range(1, 7): near[i:] |= new[:-i]; near[:-i] |= new[i:]
+            new = near.copy()
+            for i in range(1, 7): near[:, i:] |= new[:, :-i]; near[:, :-i] |= new[:, i:]
+            see['points'].append((r.sub.peek(0x7BF00, 4) != bytes(4), int((~near).sum()) > 30000, int((a != b)[~near].sum())))
     if part == 'menu':                                   # each turn changes the whole screen at once, round and round
         r = start(E); steps(r, 'h1 w1200 n3,1 w300 k1 w400'); see['turns'], pages = [], []
         for _ in range(10): steps(r, 'n3,1 w250'); see['turns'].append(style.NAMES[r.main.peek(0x800033, 1)[0] & 15]); pages.append(page(r))
@@ -1186,10 +1198,22 @@ def styled(part):
         for i in range(8): c.lib.rxc_map(0x7000000 + 0x80000 * i, 0x80000, ctypes.addressof(half), 0)
         r.run_ms(9500); see['dark'] = [dark(r)]
         for s in ('k4 w2500', 'k4 w700', 'k1 w900', 'k9 w700', 'h1 w1500', 'k9 w900'): steps(r, s); see['dark'].append(dark(r))
+    if part == 'glyph':                                  # light with a line round it on a light look, filled on a dark one; changes with the look
+        import c4fm, outline
+        os.environ['FTM_LOOK'] = release.RADIO.replace('UFO', 'FROGWIZ'); n, o = outline.glyphs()['FROGWIZ']; r = start(style.stored(E, 'CERAMIC')); see['kinds'] = []
+        def kind(k, box):                                # what is painted where the glyph covers a point, and beside it, against the ground
+            d = weight(square(painted(r)))[box]; h, w = k.shape; best = None; K = np.pad(k, 1); full, none = K == 64, K == 0; ring = none & np.logical_or.reduce([np.roll(K, a, b) == 64 for a in (1, -1) for b in (0, 1)])
+            for y in range(d.shape[0] - h - 1):
+                for x in range(d.shape[1] - w - 1): p = d[y:y + h + 2, x:x + w + 2]; v = float(p[ring].mean() - p[full].mean()); best = v if best is None or abs(v) > abs(best) else best
+            return 'lined' if best > 80 else 'filled' if best < -80 else round(best)
+        small = outline.fill(o, 2048, 2048, n, 19); strip = lambda: kind(small, np.s_[0:23, 4:n + 10]); see['kinds'].append(strip())
+        steps(r, 'k6 w900'); r.main.rf.set([dict(mhz=round(r.main.rf.freq(2), 3), level=7, sound='voice', call='K9ZZZ', spare=c4fm.field(c4fm.NAMES.index('FROGWIZ') + 1).decode())]); r.run_ms(2500); see['call'] = kind(outline.fill(o, 4096, 4096, 2 * n, 38), np.s_[44:100, 0:120]); see['shot'] = r.sub.lcd.png()
+        r.main.rf.set([]); steps(r, 'w1500 h1 w1200 n3,1 w300 k1 w400 n3,1 w300 n3,1 w300'); see['DARK'] = dark(r); steps(r, 'k9 w600 k9 w1500'); see['kinds'].append(strip())
+        steps(r, 'h1 w1200 k1 w400 n3,-1 w300'); see['light again'] = not dark(r); steps(r, 'k9 w600 k9 w1500'); see['kinds'].append(strip())
     see['faults'] = r.resets, r.sub.cpu.undef()[0], r.main.cpu.undef()[0]; r.close(); return see
 
 
-STYLE_PARTS = 'menu', 'cuts', 'foreign', 'reset', 'sending', 'start-up', 'small chip'
+STYLE_PARTS = 'menu', 'cuts', 'foreign', 'reset', 'sending', 'start-up', 'small chip', 'left over', 'glyph'
 
 
 class Style510D(unittest.TestCase):
@@ -1200,7 +1224,9 @@ class Style510D(unittest.TestCase):
         with ProcessPoolExecutor(5) as ex: cls.see = dict(zip(jobs, ex.map(styled, jobs)))
     def test_looks(self):
         for i, n in enumerate(self.names):
-            with self.subTest(n): x = self.see[n]; self.assertEqual((x['colours'], x['same as painted'], x['light'], x['letters'], x['chosen'], x['second picture used']), ((True, 0), i == 0, i > 4, True, True, i > 0))
+            with self.subTest(n): x = self.see[n]; self.assertEqual((x['colours'], x['same as painted'], x['light'], x['letters'], x['chosen'], x['second picture used'], x['edges']), ((True, 0), i == 0, i > 4, True, True, i > 0, (True, True)))
+    def test_glyph(self): g = self.see['glyph']; self.assertEqual((g['kinds'], g['call'], g['DARK'], g['light again']), (['lined', 'filled', 'lined'], 'lined', True, True))
+    def test_nothing_left_over(self): self.assertEqual(self.see['left over']['points'], [(True, True, 0)] * 3)
     def test_menu(self): m = self.see['menu']; self.assertEqual((m['turns'], m['back'], m['DARK again'], m['five light']), (self.names[1:] + ['DARK'], ('DRIFT', True), True, 5))
     def test_supply_cuts(self): c = self.see['cuts']; self.assertEqual((c['dead at once'], c['then']), ((True, True), ('STRATA', True)))
     def test_dark_unless_chosen(self): self.assertEqual((self.see['foreign']['dark'], self.see['reset']['light, then dark'], self.see['small chip']['dark']), ([True] * 5, (True, True, 'DARK'), [True] * 7))

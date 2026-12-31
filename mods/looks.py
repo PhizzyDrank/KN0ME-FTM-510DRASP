@@ -139,7 +139,7 @@ def runs(look):
     if words and a == 'AMBER': import darkkeys; out += darkkeys.runs(apply(rom, out), rom)
     if levels(look): import level; out += level.sub_runs(apply(rom, out))
     if visuals(look): import visual; out += visual.sub_runs(apply(rom, out), rom)
-    if z: import mainscreen; out += mainscreen.sub_runs(apply(rom, out), f, y, k)      # last: it takes over places the others use
+    if z: import mainscreen; out += mainscreen.sub_runs(apply(rom, out), f, y, k, white)      # last: it takes over places the others use
     if skinned:
         if not (x and z): raise ValueError('SCREENS needs SHARP and MAINSCREEN')
         import skin; out += skin.sub_runs(apply(rom, out), words)      # last: it stands before what the others left
